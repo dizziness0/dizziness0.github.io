@@ -4,9 +4,12 @@ title: About
 permalink: /about/
 ---
 
-<div class="page-header">
-  <h1>About</h1>
-  <p>dizziness0</p>
+<div class="page-header" style="display: flex; align-items: center; gap: 20px;">
+  <img src="{{ '/assets/images/avatar.png' | relative_url }}" alt="dizziness0 avatar" style="width: 72px; height: 72px; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
+  <div>
+    <h1 style="margin-bottom: 4px;">About</h1>
+    <p style="margin: 0;">dizziness0 · Dev & Maker Log</p>
+  </div>
 </div>
 
 <div class="post-body">
