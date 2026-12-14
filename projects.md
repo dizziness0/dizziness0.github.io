@@ -114,12 +114,12 @@ permalink: /projects/
 </section>
 
 <section class="project-group">
-  <div class="group-head"><h2>2026년 전체 아카이브</h2><span class="group-count">18개</span></div>
-  <p class="group-desc">위 네 분야에 흩어진 올해 작업을 한 번에 모아 정리했다. 표로 묶은 칸은 18개고, 이름을 하나씩 세면 20개다(규칙·지형 실험 3건을 한 칸으로 묶었다). 배포된 것, 실기기에서 대전·주행까지 돌려 본 것, 코어만 도는 것, 문서로 남은 것을 구분해서 적었고, 이 페이지에 자세히 쓰지 않은 작업까지 이름과 진척 범위를 남겼다.</p>
+  <div class="group-head"><h2>2026년 전체 아카이브</h2><span class="group-count">20개</span></div>
+  <p class="group-desc">위 분야들에 흩어진 올해 작업을 한 번에 모아 정리했다. 표로 묶은 칸은 20개고, 이름을 하나씩 세면 22개다(규칙·지형 실험 3건을 한 칸으로 묶었다). 배포된 것, 실기기에서 대전·주행까지 돌려 본 것, 코어만 도는 것, 문서로 남은 것을 구분해서 적었고, 이 페이지에 자세히 쓰지 않은 작업까지 이름과 진척 범위를 남겼다.</p>
 
   <div class="project">
     <h3>올해 굴린 작업 한눈에</h3>
-    <p class="meta">2026 전체 · 18개 · <a href="{{ '/posts/2026-project-archive/' | relative_url }}">아카이브 글 보기</a></p>
+    <p class="meta">2026 전체 · 20개 · <a href="{{ '/posts/2026-project-archive/' | relative_url }}">아카이브 글 보기</a></p>
     <dl class="project-facts">
       <dt>웹·앱 (4)</dt>
       <dd>후루요니 여신 성향 테스트, 마감점검, UmaNotes, 포트폴리오 블로그</dd>
@@ -129,10 +129,12 @@ permalink: /projects/
       <dd>라미·라무네, 네다음봇 브리지, 팀 에이전트 협업(team-sync), 로컬 추론 최적화, Local Codex Companion</dd>
       <dt>3D·공방 (2)</dt>
       <dd>기타 공방·인레이 도안 생성기, 로컬 3D 메시·리깅 검증</dd>
+      <dt>금융·데이터 실험 (2)</dt>
+      <dd>JEV, 댕댕이 — 실제 주문 없이 데이터 파이프라인·판단 로직·백테스트를 검증한 테스트넷·shadow 연구</dd>
       <dt>단계별 합계</dt>
-      <dd>지금 열리거나 매일 도는 것 4개 · 실기기에서 대전·주행까지 돌려 본 것 4개 · 코어나 데모가 도는 프로토타입·도구 8개 · 측정·설계 문서 단계 2개</dd>
+      <dd>지금 열리거나 매일 도는 것 4개 · 실기기에서 대전·주행까지 돌려 본 것 4개 · 코어나 데모가 도는 프로토타입·도구 10개 · 측정·설계 문서 단계 2개</dd>
       <dt>전체 글</dt>
-      <dd><a href="{{ '/posts/2026-project-archive/' | relative_url }}">2026년 AI·Codex 프로젝트 아카이브 — 올해 시도한 18개 작업 정리</a> — 분야별 표와 확인된 진척, 남은 한계를 한 편에 모았다.</dd>
+      <dd><a href="{{ '/posts/2026-project-archive/' | relative_url }}">2026년 AI·Codex 프로젝트 아카이브 — 올해 시도한 20개 작업 정리</a> — 분야별 표와 확인된 진척, 남은 한계를 한 편에 모았다.</dd>
     </dl>
   </div>
 </section>
