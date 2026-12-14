@@ -2,9 +2,15 @@
 layout: default
 ---
 
+{% assign cat_slug = page.categories[0] %}
+{% assign cat = site.data.categories | where: "slug", cat_slug | first %}
+
 <article class="post">
   <header class="post-header">
-    <p class="post-date"><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y년 %-m월 %-d일" }}</time></p>
+    <p class="post-meta">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y.%m.%d" }}</time>
+      {% if cat %}<a class="badge badge-{{ cat_slug }}" href="{{ site.baseurl }}/category/{{ cat_slug }}/">{{ cat.name }}</a>{% endif %}
+    </p>
     <h1>{{ page.title }}</h1>
     {% if page.summary %}<p class="post-summary">{{ page.summary }}</p>{% endif %}
   </header>
@@ -15,5 +21,17 @@ layout: default
 
   <footer class="post-footer">
     <a href="{{ '/' | relative_url }}">← 글 목록</a>
+    {% if cat %}<span class="sep">·</span><a href="{{ site.baseurl }}/category/{{ cat_slug }}/">{{ cat.name }} 전체</a>{% endif %}
   </footer>
+
+  {% if cat %}
+  <section class="related">
+    <p class="section-label">같은 분야 글</p>
+    <ul>
+      {% for p in site.categories[cat_slug] limit:5 %}{% if p.url != page.url %}
+      <li><a href="{{ p.url | relative_url }}"><time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y.%m.%d" }}</time><span>{{ p.title }}</span></a></li>
+      {% endif %}{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 </article>

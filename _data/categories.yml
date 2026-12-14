@@ -1,0 +1,12 @@
+- slug: web-app
+  name: 웹·앱 개발
+  desc: 직접 만들어 배포한 웹앱과, 그걸 굴리면서 고친 것들.
+- slug: game-dev
+  name: 게임·유니티
+  desc: Unity로 만드는 팬 레이싱 데모 — 트랙, 주행 물리, 자동 검증.
+- slug: workshop-3d
+  name: 3D 프린팅·공방
+  desc: 기타 파츠 공방 준비 — 3D 프린터 세팅, 출력, 도면 생성기, 가격표.
+- slug: ai-workflow
+  name: AI 워크플로우
+  desc: 여러 AI를 Git으로 붙여 굴리는 방식 — 통신, 회의, 자동 추적.

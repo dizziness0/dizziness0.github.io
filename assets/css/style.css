@@ -6,6 +6,14 @@
   --line: #e6e7e9;
   --accent: #24486f;
   --accent-soft: #eef3f8;
+  --cat-web: #2a6a9e;
+  --cat-web-bg: #e9f1f8;
+  --cat-game: #764a9c;
+  --cat-game-bg: #f1ecf8;
+  --cat-workshop: #a2611f;
+  --cat-workshop-bg: #fbf0e2;
+  --cat-ai: #1f7a6a;
+  --cat-ai-bg: #e6f4f1;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -17,6 +25,14 @@
     --line: #272b32;
     --accent: #9dc0e6;
     --accent-soft: #1b2430;
+    --cat-web: #8fbde0;
+    --cat-web-bg: #17222c;
+    --cat-game: #c3a6e0;
+    --cat-game-bg: #211a2a;
+    --cat-workshop: #e0b179;
+    --cat-workshop-bg: #2a2218;
+    --cat-ai: #86cfc0;
+    --cat-ai-bg: #16251f;
   }
 }
 
@@ -349,4 +365,204 @@ main {
   main { padding-top: 34px; }
   .post-header h1 { font-size: 1.38rem; }
   .site-nav { gap: 16px; }
+}
+
+/* 분야 카테고리 */
+
+.cat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 34px;
+}
+
+.cat-tab {
+  display: inline-block;
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+.cat-tab:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.cat-tab.active {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.7;
+  border: none;
+}
+
+.badge-web-app { color: var(--cat-web); background: var(--cat-web-bg); }
+.badge-game-dev { color: var(--cat-game); background: var(--cat-game-bg); }
+.badge-workshop-3d { color: var(--cat-workshop); background: var(--cat-workshop-bg); }
+.badge-ai-workflow { color: var(--cat-ai); background: var(--cat-ai-bg); }
+
+.list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.list-head .section-label { margin: 0; }
+
+.post-count {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.post-list .post-meta,
+.post-header .post-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.post-list .post-meta time,
+.post-header .post-meta time {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  color: var(--muted);
+}
+
+.post-card-summary { margin: 0; }
+
+.empty-note {
+  margin: 26px 0 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.post-footer .sep {
+  display: inline-block;
+  margin: 0 8px;
+  color: var(--muted);
+}
+
+.related {
+  margin-top: 40px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.related .section-label { margin-bottom: 6px; }
+
+.related ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.related li { border-bottom: 1px solid var(--line); }
+.related li:last-child { border-bottom: none; }
+
+.related a {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  color: inherit;
+  border-bottom: none;
+  font-size: 0.94rem;
+}
+
+.related a:hover { color: var(--accent); }
+
+.related time {
+  flex: none;
+  padding-top: 2px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* 분야별 프로젝트 */
+
+.cat-header .section-label { margin-bottom: 6px; }
+.cat-header .cat-count { font-size: 0.82rem; }
+
+.project-group { margin-top: 46px; }
+
+.project-group:first-of-type { margin-top: 8px; }
+
+.group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.group-head h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+}
+
+.group-count {
+  font-size: 0.78rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.group-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.project h3 {
+  margin: 0 0 4px;
+  font-size: 1.06rem;
+  font-weight: 650;
+}
+
+.project-facts {
+  display: grid;
+  grid-template-columns: 5.4em 1fr;
+  gap: 7px 14px;
+  margin: 14px 0 4px;
+  padding: 0;
+  font-size: 0.93rem;
+}
+
+.project-facts dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+  padding-top: 0.2em;
+}
+
+.project-facts dd { margin: 0; }
+
+@media (max-width: 560px) {
+  .cat-tabs { gap: 6px; margin-bottom: 26px; }
+  .cat-tab { padding: 5px 11px; font-size: 0.82rem; }
+  .post-list a { padding: 18px 0; }
+  .project-facts { grid-template-columns: 1fr; gap: 2px; }
+  .project-facts dd { margin-bottom: 10px; }
 }
