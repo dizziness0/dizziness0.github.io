@@ -25,3 +25,8 @@ permalink: /about/
 - 네이버 블로그 미러 — [blog.naver.com/csjzzzang](https://blog.naver.com/csjzzzang)
 - 후루요니 여신 성향 테스트 — [dizziness0.github.io/test/](https://dizziness0.github.io/test/)
 - 프로젝트 정리 — [Projects](/projects/)
+
+## 연락처
+
+- Discord — [discord.gg/93h9fyw5](https://discord.gg/93h9fyw5)
+- 카카오톡 오픈채팅 — [open.kakao.com/o/s9Tndbjf](https://open.kakao.com/o/s9Tndbjf)

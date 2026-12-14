@@ -3,6 +3,14 @@
 - type: github
   icon: "fab fa-github"
 
+- type: discord
+  icon: "fab fa-discord"
+  url: "https://discord.gg/93h9fyw5"
+
+- type: kakaotalk
+  icon: "fas fa-comment-dots"
+  url: "https://open.kakao.com/o/s9Tndbjf"
+
 - type: rss
   icon: "fas fa-rss"
   noblank: true
