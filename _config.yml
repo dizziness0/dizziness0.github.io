@@ -1,0 +1,18 @@
+title: dizziness0
+description: 만드는 것들을 기록하는 곳. 웹, 게임, 3D 프린팅 작업 로그.
+url: "https://dizziness0.github.io"
+baseurl: ""
+lang: ko
+timezone: Asia/Seoul
+markdown: kramdown
+permalink: /posts/:title/
+
+defaults:
+  - scope:
+      path: ""
+      type: "posts"
+    values:
+      layout: "post"
+
+exclude:
+  - README.md

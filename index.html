@@ -1,0 +1,20 @@
+---
+layout: default
+title: Home
+---
+
+<p class="lede">만드는 것들을 기록합니다. 웹, 게임, 3D 프린팅 — 아직 끝나지 않은 작업과, 거기서 막힌 지점을 같이 적습니다.</p>
+
+<p class="section-label">Posts</p>
+
+<ul class="post-list">
+  {% for post in site.posts %}
+  <li>
+    <a href="{{ post.url | relative_url }}">
+      <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y.%m.%d" }}</time>
+      <h2>{{ post.title }}</h2>
+      {% if post.summary %}<p>{{ post.summary }}</p>{% endif %}
+    </a>
+  </li>
+  {% endfor %}
+</ul>
