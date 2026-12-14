@@ -1,21 +1,4 @@
 ---
-layout: default
-title: Home
+layout: home
+# Index page
 ---
-
-<p class="lede">만드는 것들을 기록합니다. 웹·앱, 게임, 3D 프린팅 공방, AI 워크플로우 — 아직 끝나지 않은 작업과, 거기서 막힌 지점을 같이 적습니다.</p>
-
-{% include category-tabs.html %}
-
-<div class="list-head">
-  <p class="section-label">작업 일지</p>
-  <p class="post-count" id="post-count">전체 {{ site.posts | size }}편</p>
-</div>
-
-<ul class="post-list" id="post-list">
-  {% for post in site.posts %}
-  {% include post-card.html post=post %}
-  {% endfor %}
-</ul>
-
-<p class="empty-note" id="empty-note" hidden>이 분야의 글은 아직 없습니다.</p>

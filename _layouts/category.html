@@ -1,18 +1,30 @@
 ---
-layout: default
+layout: page
+# The Category layout
 ---
 
-<div class="page-header cat-header">
-  <p class="section-label">분야</p>
-  <h1>{{ page.title }}</h1>
-  {% if page.desc %}<p>{{ page.desc }}</p>{% endif %}
-  <p class="cat-count">글 {{ site.categories[page.category] | size }}편</p>
+{% include lang.html %}
+
+{%- comment -%}
+  GitHub Pages has no `jekyll-archives`, so `page.posts` is empty there.
+  `categories/` pages carry the category name in `page.title`.
+{%- endcomment -%}
+{% assign _posts = site.categories[page.title] %}
+
+<div id="page-category">
+  <h1 class="ps-lg-2">
+    <i class="far fa-folder-open fa-fw text-muted"></i>
+    {{ page.title }}
+    <span class="lead text-muted ps-2">{{ _posts | size }}</span>
+  </h1>
+
+  <ul class="content ps-0">
+    {% for post in _posts %}
+      <li class="d-flex justify-content-between px-md-3">
+        <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+        <span class="dash flex-grow-1"></span>
+        {% include datetime.html date=post.date class='text-muted small text-nowrap' lang=lang %}
+      </li>
+    {% endfor %}
+  </ul>
 </div>
-
-{% include category-tabs.html active=page.category %}
-
-<ul class="post-list">
-  {% for p in site.categories[page.category] %}
-  {% include post-card.html post=p %}
-  {% endfor %}
-</ul>

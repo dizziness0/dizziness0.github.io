@@ -1,6 +1,0 @@
-<nav class="cat-tabs" aria-label="분야별 글 모아보기">
-  <a href="{{ site.baseurl }}/" class="cat-tab{% if include.active == 'all' or include.active == nil %} active{% endif %}" data-filter="all">전체</a>
-  {% for c in site.data.categories %}
-  <a href="{{ site.baseurl }}/category/{{ c.slug }}/" class="cat-tab{% if include.active == c.slug %} active{% endif %}" data-filter="{{ c.slug }}">{{ c.name }}</a>
-  {% endfor %}
-</nav>
