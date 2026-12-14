@@ -57,15 +57,17 @@ v0.2의 목표는 그래서 기능 추가가 아니라 **공존**이었다. 노�
 
 여기가 오늘의 핵심이다. 같은 모델, 같은 서버 빌드, 격리 포트에서 **옵션 하나씩만** 바꿔 여섯 번을 쟀다.
 
-| 프로파일 | 핵심 변경 | 로딩 | 전용 VRAM | 장치 여유 | 공유 GPU | RAM 피크 | 한국어·툴호출 | 판정 |
-|---|---|---:|---:|---:|---:|---:|---|---|
-| A0 (기준선) | `--fit on --fit-target 512 --load-mode none` | 124.6s | 6.58 GiB | **0.28 GiB** | 14.69 GiB | 32.63 GiB | 2/2 | FAIL |
-| C1 | `-cmoe` | 116.4s | 2.82 GiB | 4.05 GiB | 18.55 GiB | 31.17 GiB | 2/2 | PARTIAL |
-| C2 | `fit-target 3600` | 124.5s | — | — | — | — | — | FAIL (`ECONNRESET`) |
-| C3 | `-cmoe` + 컨텍스트 32K | 117.4s | — | — | — | — | — | FAIL (`socket hang up`) |
-| C4 | `-cmoe` + KV `q8_0` | 116.5s | 3.24 GiB | 3.63 GiB | 18.55 GiB | 31.00 GiB | 1/2 | FAIL |
-| C5 | `-ncmoe 36` | 107.4s | 4.76 GiB | 2.10 GiB | 16.60 GiB | 29.07 GiB | 2/2 | FAIL (VRAM 초과) |
-| **C6** | `-cmoe` + `--load-mode auto` | **52.2s** | **2.78 GiB** | **4.05 GiB** | **0.12 GiB** | **30.33 GiB** | **2/2** | **PASS** |
+| 프로파일 | 핵심 변경 | 로딩 | 전용 VRAM | 장치 여유 | RAM 피크 | 판정 |
+|---|---|---:|---:|---:|---:|---|
+| A0 (기준선) | `--fit on --fit-target 512 --load-mode none` | 124.6s | 6.58 GiB | **0.28 GiB** | 32.63 GiB | FAIL |
+| C1 | `-cmoe` | 116.4s | 2.82 GiB | 4.05 GiB | 31.17 GiB | PARTIAL (공유 GPU 18.55 GiB) |
+| C2 | `fit-target 3600` | 124.5s | — | — | — | FAIL (`ECONNRESET`) |
+| C3 | `-cmoe` + 컨텍스트 32K | 117.4s | — | — | — | FAIL (`socket hang up`) |
+| C4 | `-cmoe` + KV `q8_0` | 116.5s | 3.24 GiB | 3.63 GiB | 31.00 GiB | FAIL (툴호출 1/2) |
+| C5 | `-ncmoe 36` | 107.4s | 4.76 GiB | 2.10 GiB | 29.07 GiB | FAIL (VRAM > 4.5 GiB) |
+| **C6** | `-cmoe` + `--load-mode auto` | **52.2s** | **2.78 GiB** | **4.05 GiB** | **30.33 GiB** | **PASS** |
+
+A0과 C6를 뺀 나머지는 한국어 응답과 도구 호출 2건을 모두 통과했고(C4만 1/2), 공유 GPU 메모리는 C1·C4가 `18.55 GiB`, C5가 `16.60 GiB`, A0이 `14.69 GiB`였다.
 
 읽은 것 세 가지.
 
