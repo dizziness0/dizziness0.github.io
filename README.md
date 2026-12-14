@@ -70,11 +70,16 @@ git add categories tags
 - Chirpy가 기본으로 쓰는 `jekyll-archives`는 이 목록에 없습니다. 그래서 분야·태그 페이지를
   플러그인 대신 파일로 만들고, 두 레이아웃이 `site.categories`·`site.tags`에서 글을 읽도록
   고쳤습니다.
-- 같은 이유로 테마 파일 두 곳을 Jekyll 3.10에 맞게 고쳐 두었습니다.
+- 같은 이유로 테마 파일 몇 곳을 Jekyll 3.10에 맞게 고쳐 두었습니다. 테마를 새 버전으로
+  올릴 때는 아래 수정을 다시 적용해야 합니다.
   - `_includes/read-time.html` — `number_of_words`에 모드 인자를 넘기지 않음
   - `_layouts/home.html` — `where_exp`에서 `and` 대신 필터 두 번
-- 테마를 새 버전으로 올릴 때는 위 네 곳(`read-time.html`, `home.html`,
-  `category.html`, `tag.html`)의 수정을 다시 적용해야 합니다.
+  - `_includes/sidebar.html` — Jekyll 3.10은 컬렉션 `sort_by`를 무시하므로 탭을 `order`로 정렬
+  - `_layouts/category.html`, `_layouts/tag.html` — `page.posts`(jekyll-archives) 대신
+    `site.categories`·`site.tags`에서 글을 읽고, 분야 페이지의 한 줄 설명을 출력
+  - `_includes/head.html`, `assets/js/data/swconf.js` — GitHub Pages가 `theme:
+    jekyll-theme-primer`를 끼워 넣어 스타일시트 경로가 Primer로 바뀌므로 Chirpy CSS 경로를 직접 지정
+  - `_includes/refactor-content.html` — 주석 안에 태그를 쓰지 않도록 문구만 정리
 
 ## 로컬에서 빌드
 

@@ -18,6 +18,10 @@ layout: page
     <span class="lead text-muted ps-2">{{ _posts | size }}</span>
   </h1>
 
+  {% if content != "" %}
+    <div class="content ps-lg-2">{{ content }}</div>
+  {% endif %}
+
   <ul class="content ps-0">
     {% for post in _posts %}
       <li class="d-flex justify-content-between px-md-3">

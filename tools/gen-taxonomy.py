@@ -20,6 +20,15 @@ import unicodedata
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 POSTS = ROOT / "_posts"
 
+# One-line descriptions for the category pages (carried over from the old theme).
+CATEGORY_DESCRIPTIONS = {
+    "웹·앱 개발": "직접 만들어 배포한 웹앱과, 그걸 굴리면서 고친 것들.",
+    "게임·유니티": "Unity로 만드는 팬 레이싱 데모 — 트랙, 주행 물리, 자동 검증.",
+    "3D 프린팅·공방": "기타 파츠 공방 준비 — 3D 프린터 세팅, 출력, 도면 생성기, 가격표.",
+    "AI 워크플로우": "여러 AI를 Git으로 붙여 굴리는 방식 — 통신, 회의, 자동 추적.",
+    "금융·데이터 실험": "실주문 없이 데이터 파이프라인과 판단 로직을 검증한 기록.",
+}
+
 # Old category URLs of the previous custom theme, kept alive as redirects.
 LEGACY_CATEGORY_SLUGS = {
     "웹·앱 개발": "web-app",
@@ -96,8 +105,11 @@ def main():
                 lines.append("redirect_from:")
                 lines.append("  - /category/%s/" % LEGACY_CATEGORY_SLUGS[name])
             lines += ["---", ""]
+            body = ""
+            if folder == "categories" and name in CATEGORY_DESCRIPTIONS:
+                body = "\n" + CATEGORY_DESCRIPTIONS[name] + "\n"
             path = target / filename
-            path.write_text("\n".join(lines), encoding="utf-8")
+            path.write_text("\n".join(lines) + body, encoding="utf-8")
             print("wrote", folder + "/" + filename)
 
     print("\ncategories:", len(categories), "tags:", len(tags))
