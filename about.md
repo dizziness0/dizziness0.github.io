@@ -27,6 +27,7 @@ permalink: /about/
   <h2>링크</h2>
   <ul>
     <li>GitHub — <a href="https://github.com/dizziness0">github.com/dizziness0</a></li>
+    <li>네이버 블로그 미러 — <a href="https://blog.naver.com/csjzzzang">blog.naver.com/csjzzzang</a></li>
     <li>후루요니 여신 성향 테스트 — <a href="https://dizziness0.github.io/test/">dizziness0.github.io/test/</a></li>
     <li>프로젝트 정리 — <a href="/projects/">/projects/</a></li>
   </ul>
