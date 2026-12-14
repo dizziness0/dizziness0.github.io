@@ -60,7 +60,7 @@ v0.2의 목표는 그래서 기능 추가가 아니라 **공존**이었다. 노�
 | 프로파일 | 핵심 변경 | 로딩 | 전용 VRAM | 장치 여유 | 판정 |
 |---|---|---:|---:|---:|---|
 | A0 (기준선) | 당시 라이브 설정 | 124.6s | 6.58 GiB | **0.28 GiB** | FAIL |
-| C1 | `-cmoe` | 116.4s | 2.82 GiB | 4.05 GiB | PARTIAL (공유 GPU 18.55 GiB) |
+| C1 | `-cmoe` | 116.4s | 2.82 GiB | 4.05 GiB | PARTIAL |
 | C2 | `fit-target 3600` | 124.5s | — | — | FAIL (`ECONNRESET`) |
 | C3 | `-cmoe` + 32K 컨텍스트 | 117.4s | — | — | FAIL (`socket hang up`) |
 | C4 | `-cmoe` + KV `q8_0` | 116.5s | 3.24 GiB | 3.63 GiB | FAIL (툴호출 1/2) |
