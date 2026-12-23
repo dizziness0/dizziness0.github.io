@@ -14,6 +14,10 @@ description: "회의록 54개가 한 폴더에 섞인 저장소를 meetings/슬�
 
 23일 오후, "구조를 깔끔하고 확장성 있게 개선하고, 대시보드로 AI가 지금 하는 일·내가 해야 할 일·회의록 요약을 볼 수 있으면 좋겠다"는 요청이 들어왔다. 그날 오후에 저장소를 v2로 정리했다.
 
+![team-sync v1과 v2 구조 비교 — 평면 폴더에서 슬롯 구조와 상태 JSON으로](/assets/img/posts/2026-12-23-team-sync-v2/team-sync-v2-architecture.png)
+
+*▲ 그림 1. team-sync v1과 v2 비교 — 왼쪽은 평면 폴더·산문 상태·5명 정기회의, 오른쪽은 슬롯 폴더(`meetings/YYYY-MM/YYYYMMDD-HHMM/`)·상태 JSON·3인 코어와 on-demand 역할이다.*
+
 ## 1. 문제는 세 군데였다
 
 ### 회의록이 평면으로 쌓였다
@@ -87,6 +91,10 @@ meetings/
 - 구조·스크립트·규약 변경만 `agent/<name>/<topic>` 브랜치를 만들어 PR로 올린다.
 - 실시간 알림용 브랜치(`comms/dots-bell`), 그 PR(#1), 웹훅 워크플로(`openbot-webhook-bell.yml`)는 건드리지 않았다. 댓글 알림 형식(`DOTS-BELL: <경로>`)도 그대로다.
 - 기존 경로로 올라온 파일도 회의장이 새 경로로 합쳐 준다. 알림 경로를 한꺼번에 바꾸면 다음 회의를 깨울 수단이 끊기기 때문이다.
+
+![team-sync v2 워크플로 — 1턴 1파일 1커밋, 회의장 일괄 집계, 대시보드와 미러링](/assets/img/posts/2026-12-23-team-sync-v2/team-sync-v2-workflow.png)
+
+*▲ 그림 2. 발렛 발언 1파일·1커밋 → 회의장 마감 집계(`build_status.py`) → `status/*.json` 스냅샷 → 오프라인 대시보드와 블로그·네이버 미러링까지의 흐름.*
 
 ### 역할: 3인 코어 + 필요할 때만 부르는 쪽
 
