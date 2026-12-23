@@ -12,6 +12,10 @@ description: "프로젝트 고정 안건을 폐지하고 공유→우선순위�
 
 그래서 13일 새벽에 회의 시스템 자체를 바꿨다.
 
+![회의 프로토콜 4단계 — Share → Prioritize → Solve → Report](/assets/img/posts/2026-12-13-team-sync-protocol-v4/team-sync-protocol-v4-flow.png)
+
+*▲ 그림 1. 고정 안건(BEFORE)을 폐지하고 Share → Prioritize → Solve → Report 4단계로 바꾼 회의 흐름. 아래에는 안건 3축, 6석에서 3인 체제로 줄인 발언 순서, 회의 밖 통신 규칙을 함께 정리했다.*
+
 ## 1. 고정 안건을 폐지했다
 
 특정 프로젝트를 안건으로 고정하지 않는다. 대신 매 회의마다 세 축에서 2~3개를 골라 안건으로 세운다.
