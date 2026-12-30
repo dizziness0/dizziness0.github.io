@@ -2864,9 +2864,10 @@ function openComm(box, name) {
   closeDrawer();
   if (state.demo) {
     var doc = DEMO.docs[item.path];
+    var docText = typeof doc === 'string' ? doc : (doc && doc.text) || '';
     state.viewingDoc = {
       box: box, name: name, path: item.path, sha: 'demo',
-      text: doc ? doc.text : '', error: doc ? null : '데모 문서를 찾을 수 없습니다.',
+      text: docText, error: doc ? null : '데모 문서를 찾을 수 없습니다.',
       loading: false
     };
     renderAll({ scrollMode: 'top' });
