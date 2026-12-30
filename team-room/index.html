@@ -1,0 +1,3260 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<title>AI 회의실 · team-room</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%9B%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   team-room — 실시간 AI 회의실 뷰어 (단일 파일, 외부 의존 없음)
+   토큰/데이터는 브라우저에서 api.github.com으로만 직접 오갑니다.
+   ============================================================ */
+[hidden] { display: none !important; }
+
+:root {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  --topbar-h: 56px;
+  --sp-butler: #EF4444;
+  --sp-servant: #10B981;
+  --sp-valet: #38BDF8;
+  --sp-chief: #F59E0B;
+  --sp-system: #64748B;
+}
+
+html[data-theme="dark"] {
+  --bg: #0a0f1a;
+  --bg-grad-1: rgba(99, 102, 241, .17);
+  --bg-grad-2: rgba(56, 189, 248, .11);
+  --panel: #0f1626;
+  --panel-2: #0b1120;
+  --panel-3: #162036;
+  --bubble: #131c2e;
+  --border: rgba(148, 163, 184, .16);
+  --border-strong: rgba(148, 163, 184, .30);
+  --text: #e6edf7;
+  --text-soft: #b8c5d8;
+  --muted: #8696ae;
+  --accent: #7c9cff;
+  --accent-strong: #5b8def;
+  --danger: #f87171;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .32);
+  --code-bg: #0a1222;
+  --code-border: rgba(148, 163, 184, .20);
+  --hover: rgba(148, 163, 184, .09);
+  --active: rgba(124, 156, 255, .16);
+  --table-head: rgba(148, 163, 184, .10);
+  --scroll-thumb: rgba(148, 163, 184, .28);
+}
+
+html[data-theme="light"] {
+  --bg: #f3f6fb;
+  --bg-grad-1: rgba(99, 102, 241, .10);
+  --bg-grad-2: rgba(56, 189, 248, .09);
+  --panel: #ffffff;
+  --panel-2: #f7f9fd;
+  --panel-3: #edf1f8;
+  --bubble: #ffffff;
+  --border: rgba(15, 23, 42, .10);
+  --border-strong: rgba(15, 23, 42, .20);
+  --text: #0f172a;
+  --text-soft: #334155;
+  --muted: #64748b;
+  --accent: #3b5bdb;
+  --accent-strong: #3b5bdb;
+  --danger: #dc2626;
+  --ok: #16a34a;
+  --warn: #d97706;
+  --shadow: 0 10px 30px rgba(15, 23, 42, .08);
+  --code-bg: #f1f5f9;
+  --code-border: rgba(15, 23, 42, .12);
+  --hover: rgba(15, 23, 42, .05);
+  --active: rgba(59, 91, 219, .10);
+  --table-head: rgba(15, 23, 42, .05);
+  --scroll-thumb: rgba(15, 23, 42, .20);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--text);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 560px at 8% -12%, var(--bg-grad-1), transparent 62%),
+    radial-gradient(900px 520px at 108% 8%, var(--bg-grad-2), transparent 58%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+body.in-app { overflow: hidden; }
+html.modal-open, html.modal-open body { overflow: hidden; }
+
+button, input, textarea { font-family: inherit; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+code {
+  font-family: var(--font-mono);
+  font-size: .9em;
+  background: var(--panel-3);
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  padding: 1px 5px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- buttons & form controls ---------- */
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--panel-3);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 13.5px;
+  border-radius: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, filter .15s, transform .05s;
+  line-height: 1.3;
+}
+.btn:hover { background: var(--hover); }
+.btn:active { transform: translateY(1px); }
+.btn.primary {
+  background: linear-gradient(135deg, #5b8def, #7c5cff);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(91, 141, 239, .35);
+}
+.btn.primary:hover { filter: brightness(1.07); background: linear-gradient(135deg, #5b8def, #7c5cff); }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 6px 10px; font-size: 12.5px; border-radius: 8px; }
+.btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 42%, transparent); background: transparent; }
+.btn.danger:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.btn.block { width: 100%; padding: 12px; font-size: 15px; border-radius: 12px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.icon-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-soft);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 16px;
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: background .15s, color .15s;
+}
+.icon-btn:hover { background: var(--hover); color: var(--text); }
+.icon-btn:disabled { opacity: .4; cursor: not-allowed; }
+.icon-btn.spinning { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+input[type="text"], input[type="password"], textarea {
+  width: 100%;
+  background: var(--panel-2);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  transition: border-color .15s, box-shadow .15s;
+}
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .82; }
+input[type="text"]:focus, input[type="password"]:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+textarea { resize: vertical; min-height: 120px; line-height: 1.6; }
+
+.form-error {
+  background: color-mix(in srgb, #ef4444 12%, transparent);
+  border: 1px solid color-mix(in srgb, #ef4444 42%, transparent);
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+.form-error small { display: block; margin-top: 4px; color: var(--muted); font-size: 11.5px; }
+
+/* ---------- connect view ---------- */
+.connect-view {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 16px 28px;
+}
+.connect-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+.brand-mark {
+  width: 32px; height: 32px; border-radius: 10px;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, #5b8def, #a855f7);
+  color: #fff; font-size: 12px; font-weight: 800;
+}
+.brand small { color: var(--muted); font-weight: 600; margin-left: 4px; }
+
+.connect-card {
+  width: 100%;
+  max-width: 560px;
+  margin: 24px auto 30px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 26px 26px 22px;
+  box-shadow: var(--shadow);
+}
+.cc-avatars { display: flex; margin-bottom: 14px; }
+.cc-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-weight: 800; font-size: 13px; color: #08101f;
+  border: 3px solid var(--panel);
+  margin-left: -8px;
+}
+.cc-avatar:first-child { margin-left: 0; }
+.cc-head h1 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  letter-spacing: -.02em;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.cc-desc { margin: 0 0 16px; color: var(--text-soft); font-size: 13.5px; line-height: 1.7; }
+.cc-steps {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  counter-reset: step;
+}
+.cc-steps li {
+  position: relative;
+  padding: 10px 12px 10px 40px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.62;
+  color: var(--text-soft);
+  counter-increment: step;
+}
+.cc-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 10px; top: 11px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--accent-strong);
+  color: #fff;
+  font-weight: 800;
+  font-size: 11px;
+  display: grid; place-items: center;
+}
+.cc-steps a { color: var(--accent); font-weight: 700; }
+.perm-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.perm-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--panel-3);
+}
+.perm-chip code { background: transparent; border: none; padding: 0; font-size: 11px; }
+.perm-chip.ro { color: var(--muted); }
+.perm-chip.rw { color: #f43f5e; border-color: color-mix(in srgb, #f43f5e 42%, transparent); background: color-mix(in srgb, #f43f5e 10%, transparent); }
+html[data-theme="light"] .perm-chip.rw { color: #be123c; }
+
+.cc-form { display: flex; flex-direction: column; }
+.cc-field-label {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  font-size: 12.5px; font-weight: 700; color: var(--text-soft);
+  margin: 12px 0 6px;
+}
+.cc-field-label .mini { font-weight: 500; color: var(--muted); font-size: 11.5px; }
+.cc-field-label a { font-weight: 600; font-size: 11.5px; text-decoration: none; }
+.cc-field-label a:hover { text-decoration: underline; }
+.token-wrap { position: relative; }
+.token-wrap input { padding-right: 68px; font-family: var(--font-mono); font-size: 13px; }
+.token-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  border: 1px solid var(--border); background: var(--panel-3); color: var(--text-soft);
+  border-radius: 8px; padding: 5px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.token-toggle:hover { background: var(--hover); }
+.check-row {
+  display: flex; align-items: center; gap: 8px;
+  margin: 12px 0 2px;
+  font-size: 13px; font-weight: 600; color: var(--text-soft);
+  cursor: pointer;
+}
+.check-row input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.hint { margin: 4px 0 14px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.cc-divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 16px 0 12px;
+  color: var(--muted); font-size: 11.5px; font-weight: 700;
+}
+.cc-divider::before, .cc-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.cc-foot { margin: 14px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.65; text-align: center; }
+
+/* ---------- app shell ---------- */
+.app { display: flex; flex-direction: column; height: 100dvh; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--topbar-h);
+  padding: 0 14px;
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  flex: 0 0 auto;
+  z-index: 30;
+  position: relative;
+}
+.top-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.top-title { font-weight: 800; font-size: 15px; letter-spacing: -.01em; white-space: nowrap; }
+.live-word {
+  font-size: 10px; font-weight: 800; letter-spacing: .08em;
+  color: #fff; background: linear-gradient(135deg, #ef4444, #f43f5e);
+  padding: 2px 6px; border-radius: 6px; vertical-align: 2px; margin-left: 2px;
+}
+.top-meta {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--muted); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.status-label { font-weight: 700; color: var(--text-soft); }
+.top-spacer { flex: 1; }
+
+.live-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--muted);
+  display: inline-block; flex: 0 0 auto;
+  --dot-glow: transparent;
+}
+.live-dot.ok { background: var(--ok); --dot-glow: color-mix(in srgb, var(--ok) 55%, transparent); animation: pulse 1.8s ease-out infinite; }
+.live-dot.err { background: var(--danger); --dot-glow: color-mix(in srgb, var(--danger) 55%, transparent); animation: pulse 1.1s ease-out infinite; }
+.live-dot.paused { background: var(--danger); }
+.live-dot.demo { background: #a78bfa; --dot-glow: color-mix(in srgb, #a78bfa 55%, transparent); animation: pulse 2.4s ease-out infinite; }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 var(--dot-glow); }
+  70% { box-shadow: 0 0 0 8px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.pill-toggle {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid var(--border);
+  background: var(--panel-3);
+  color: var(--text-soft);
+  border-radius: 999px;
+  padding: 5px 11px 5px 6px;
+  font-size: 12.5px; font-weight: 700;
+  cursor: pointer; white-space: nowrap;
+  transition: border-color .15s, color .15s;
+}
+.pill-toggle .switch {
+  width: 30px; height: 18px; border-radius: 999px;
+  background: var(--border-strong);
+  position: relative; transition: background .15s; flex: 0 0 auto;
+}
+.pill-toggle .knob {
+  position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #fff;
+  transition: transform .15s;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+.pill-toggle.is-on { color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.pill-toggle.is-on .switch { background: var(--accent-strong); }
+.pill-toggle.is-on .knob { transform: translateX(12px); }
+.pill-toggle:disabled { opacity: .5; cursor: not-allowed; }
+
+.rate-chip {
+  font-size: 11.5px; font-weight: 600;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  background: var(--panel-3);
+  border-radius: 999px;
+  padding: 4px 9px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.error-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 9px 16px;
+  background: color-mix(in srgb, #ef4444 13%, var(--panel));
+  border-bottom: 1px solid color-mix(in srgb, #ef4444 36%, transparent);
+  color: var(--text);
+  font-size: 12.5px; line-height: 1.5;
+  flex: 0 0 auto;
+}
+.eb-msg { flex: 1; min-width: 200px; }
+.eb-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.demo-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 16px;
+  background: color-mix(in srgb, #a78bfa 15%, var(--panel));
+  border-bottom: 1px solid color-mix(in srgb, #a78bfa 35%, transparent);
+  color: var(--text);
+  font-size: 12.5px; line-height: 1.5;
+  flex: 0 0 auto;
+}
+.demo-bar .btn { margin-left: auto; }
+
+.layout { flex: 1; display: flex; min-height: 0; position: relative; }
+
+/* ---------- sidebar ---------- */
+.sidebar {
+  width: 300px;
+  flex: 0 0 300px;
+  background: var(--panel-2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  z-index: 20;
+}
+.side-tabs {
+  display: flex;
+  padding: 10px 10px 0;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+.side-tab {
+  flex: 1;
+  padding: 9px 6px 8px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 13px;
+  border-radius: 10px 10px 0 0;
+  cursor: pointer;
+  transition: color .15s, background .15s;
+}
+.side-tab:hover { color: var(--text); background: var(--hover); }
+.side-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  background: linear-gradient(180deg, transparent, var(--active));
+}
+.side-panel { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; }
+
+.month-group { margin-bottom: 4px; }
+.month-group > summary {
+  list-style: none;
+  display: flex; align-items: center; gap: 6px;
+  cursor: pointer;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px; font-weight: 800;
+  color: var(--muted);
+  letter-spacing: .02em;
+  user-select: none;
+}
+.month-group > summary:hover { background: var(--hover); }
+.month-group > summary::-webkit-details-marker { display: none; }
+.month-group > summary::before {
+  content: '▸';
+  font-size: 10px;
+  display: inline-block;
+  transition: transform .15s;
+  color: var(--muted);
+}
+.month-group[open] > summary::before { transform: rotate(90deg); }
+.month-name { flex: 1; }
+.month-count {
+  font-size: 11px;
+  background: var(--panel-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 7px;
+  color: var(--muted);
+}
+.meeting-list { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.meeting-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-soft);
+  font-size: 13.5px; font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.meeting-item:hover { background: var(--hover); color: var(--text); }
+.meeting-item.active {
+  background: var(--active);
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  color: var(--text);
+}
+.mi-date { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mi-badge {
+  font-size: 10px; font-weight: 800; letter-spacing: .05em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.mi-badge.live {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 13%, transparent);
+  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+}
+.mi-badge.done { color: var(--muted); background: var(--panel-3); border-color: var(--border); }
+
+.side-empty, .side-note {
+  padding: 18px 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.65;
+  text-align: center;
+}
+.side-note { padding: 14px 6px 4px; font-size: 11.5px; }
+
+.comms-tabs { display: flex; gap: 5px; flex-wrap: wrap; padding: 2px 2px 10px; }
+.comm-tab {
+  border: 1px solid var(--border);
+  background: var(--panel-3);
+  color: var(--muted);
+  font-size: 11.5px; font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.comm-tab:hover { color: var(--text); }
+.comm-tab.active {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--active);
+}
+.comm-list { display: flex; flex-direction: column; gap: 3px; }
+.comm-item {
+  display: flex; flex-direction: column; gap: 3px;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  color: var(--text-soft);
+  transition: background .12s;
+}
+.comm-item:hover { background: var(--hover); }
+.comm-item.active {
+  background: var(--active);
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+.ci-title {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ci-meta { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.commit-list { display: flex; flex-direction: column; gap: 3px; }
+.commit-item {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  text-decoration: none;
+  color: var(--text-soft);
+  transition: background .12s;
+}
+a.commit-item:hover { background: var(--hover); }
+.ci-sha { font-family: var(--font-mono); font-size: 11px; color: var(--accent); font-weight: 700; }
+.ci-msg { font-size: 12.5px; color: var(--text); line-height: 1.45; overflow-wrap: anywhere; }
+.ci-time { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- main / timeline ---------- */
+.main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  scroll-behavior: smooth;
+}
+.meeting-header {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px 10px;
+}
+.mh-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mh-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.mh-kicker {
+  font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  color: var(--muted);
+  background: var(--panel-3);
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.mh-title h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.mh-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mh-link { color: var(--accent); text-decoration: none; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.mh-link:hover { text-decoration: underline; }
+.demo-chip {
+  font-size: 10.5px; font-weight: 800;
+  color: #a78bfa;
+  border: 1px solid color-mix(in srgb, #a78bfa 45%, transparent);
+  background: color-mix(in srgb, #a78bfa 12%, transparent);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.attendance {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.att {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bubble);
+  min-width: 0;
+}
+.att-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--sp);
+  color: #08101f;
+  display: grid; place-items: center;
+  font-weight: 800; font-size: 12px;
+  flex: 0 0 auto;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sp) 25%, transparent);
+}
+.att-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.att-name { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.att-role { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.att-state {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 10.5px; font-weight: 700; color: var(--muted);
+  white-space: nowrap; flex: 0 0 auto;
+}
+.att-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: 0 0 auto; }
+.att.done .att-dot { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); }
+.att.done .att-state { color: var(--ok); }
+.att.wait .att-dot { background: var(--warn); animation: blink 1.6s ease-in-out infinite; }
+.att.wait .att-state { color: var(--warn); }
+.att.absent { opacity: .62; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+.timeline {
+  padding: 18px 20px 120px;
+  max-width: 1040px;
+  margin: 0 auto;
+  width: 100%;
+}
+.timeline-inner { display: flex; flex-direction: column; gap: 16px; }
+.timeline-end { text-align: center; color: var(--muted); font-size: 11.5px; padding: 18px 0 0; }
+
+.timeline-loading {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 64px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.spinner {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 3px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite;
+}
+.timeline-empty {
+  padding: 64px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.timeline-empty .te-emoji { font-size: 34px; margin-bottom: 8px; }
+
+.msg { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.msg-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--sp);
+  color: #08101f;
+  font-weight: 800; font-size: 16px;
+  display: grid; place-items: center;
+  flex: 0 0 auto;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sp) 22%, transparent);
+}
+.msg-body { min-width: 0; flex: 1; }
+.msg-head {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  margin: 2px 0 6px;
+}
+.msg-name { font-weight: 800; font-size: 14px; color: var(--sp); }
+html[data-theme="light"] .msg-name { color: color-mix(in srgb, var(--sp) 72%, #0b1220); }
+.msg-role {
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  background: var(--panel-3);
+  border: 1px solid var(--border);
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.msg-file { font-family: var(--font-mono); font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.msg-src {
+  margin-left: auto;
+  font-size: 11.5px; font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.msg-src:hover { text-decoration: underline; }
+.msg-bubble {
+  background: var(--bubble);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--sp);
+  border-radius: 4px 16px 16px 16px;
+  padding: 12px 16px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.msg-error { color: var(--danger); font-size: 13px; line-height: 1.6; }
+.msg-error span { color: var(--muted); font-size: 12px; }
+.md-empty { color: var(--muted); font-size: 12.5px; margin: 0; }
+
+.new-badge {
+  font-size: 10px; font-weight: 800; letter-spacing: .06em;
+  color: #fff;
+  background: linear-gradient(135deg, #f43f5e, #fb7185);
+  padding: 2px 7px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(244, 63, 94, .4);
+  animation: newPulse 1.4s ease-in-out infinite;
+}
+@keyframes newPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+.msg.is-new .msg-bubble { border-color: color-mix(in srgb, #f43f5e 38%, var(--border)); }
+.msg.is-animating .msg-bubble { animation: newGlow 2.4s ease-out 1; }
+@keyframes newGlow {
+  0% {
+    background: color-mix(in srgb, #f43f5e 22%, var(--bubble));
+    box-shadow: 0 0 0 5px color-mix(in srgb, #f43f5e 28%, transparent);
+    transform: translateY(-4px);
+  }
+  55% { background: color-mix(in srgb, #f43f5e 9%, var(--bubble)); }
+  100% { background: var(--bubble); box-shadow: var(--shadow); transform: none; }
+}
+
+/* ---------- markdown (in bubble) ---------- */
+.md { font-size: 14px; line-height: 1.68; color: var(--text-soft); }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p { margin: 0 0 10px; }
+.md .md-h { color: var(--text); font-weight: 800; line-height: 1.35; margin: 16px 0 8px; letter-spacing: -.01em; }
+.md .md-h1 { font-size: 19px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.md .md-h2 { font-size: 16.5px; }
+.md .md-h3 { font-size: 15px; }
+.md .md-h4, .md .md-h5, .md .md-h6 { font-size: 14px; color: var(--text-soft); }
+.md strong { color: var(--text); font-weight: 800; }
+.md a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.md code { font-size: 12.5px; }
+.md .md-pre {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 10px 0;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+.md .md-pre code {
+  background: transparent; border: none; padding: 0;
+  font-size: 12.5px; line-height: 1.55;
+  white-space: pre;
+  color: var(--text);
+}
+.md .md-list { margin: 6px 0 10px; padding-left: 22px; }
+.md .md-list li { margin: 3px 0; }
+.md .md-list .md-list { margin: 4px 0; }
+.md .md-list .md-list li { margin: 2px 0; }
+.md .md-task { list-style: none; margin-left: -18px; }
+.md .md-quote {
+  margin: 10px 0;
+  padding: 6px 14px;
+  border-left: 3px solid var(--border-strong);
+  background: var(--panel-2);
+  border-radius: 0 8px 8px 0;
+  color: var(--muted);
+}
+.md .md-quote p { margin: 4px 0; }
+.md .md-hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+.md .md-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 10px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+.md .md-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.md .md-table th, .md .md-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.md .md-table th { background: var(--table-head); color: var(--text); font-weight: 700; white-space: nowrap; }
+.md .md-table tr:last-child td { border-bottom: none; }
+.md del { opacity: .72; }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 300;
+  width: max-content;
+  max-width: min(92vw, 540px);
+  background: #0f172a;
+  color: #f1f5f9;
+  border: 1px solid rgba(148, 163, 184, .32);
+  padding: 11px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+  text-align: center;
+}
+
+/* ---------- FAB (불시 회의 소집) ---------- */
+.fab {
+  position: fixed;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 13px 18px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #fb7185 55%, transparent);
+  background: linear-gradient(135deg, #e11d48, #f43f5e 55%, #fb7185);
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(225, 29, 72, .42), 0 2px 6px rgba(0, 0, 0, .3);
+  transition: transform .12s, filter .12s;
+}
+.fab:hover { filter: brightness(1.07); transform: translateY(-1px); }
+.fab:active { transform: translateY(1px); }
+
+/* ---------- modal (불시 회의 소집) ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(2, 6, 16, .66);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-card {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+  display: flex;
+  flex-direction: column;
+}
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 16px 18px 6px;
+}
+.modal-head h3 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.modal-body { padding: 4px 18px 8px; }
+.modal-desc { margin: 0 0 4px; font-size: 12.5px; line-height: 1.65; color: var(--muted); }
+.field-label {
+  display: block;
+  font-size: 12.5px; font-weight: 700;
+  color: var(--text-soft);
+  margin: 14px 0 6px;
+}
+.field-label .opt { font-weight: 500; color: var(--muted); font-size: 11.5px; }
+.field-label .req { color: #f43f5e; }
+.adhoc-targets {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 12px 11px;
+  margin: 14px 0 0;
+  display: flex; flex-wrap: wrap; gap: 8px 18px;
+}
+.adhoc-targets legend { padding: 0 6px; font-size: 12px; font-weight: 700; color: var(--text-soft); }
+.adhoc-targets label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13.5px; font-weight: 600; color: var(--text);
+  cursor: pointer;
+}
+.adhoc-targets input { accent-color: var(--accent-strong); width: 16px; height: 16px; margin: 0; }
+.permission-note {
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.adhoc-preview {
+  margin-top: 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  font-size: 12.5px;
+}
+.preview-head { font-weight: 800; margin-bottom: 6px; }
+.preview-meta { color: var(--muted); margin: 3px 0; overflow-wrap: anywhere; font-size: 11.5px; }
+.preview-body {
+  margin: 8px 0 0;
+  padding: 10px;
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 200px;
+  overflow-y: auto;
+  color: var(--text);
+}
+.modal-foot {
+  display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+  padding: 12px 18px 16px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+
+/* ---------- responsive ---------- */
+.drawer-toggle { display: none; }
+.drawer-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(2, 6, 16, .56); }
+
+@media (max-width: 1100px) {
+  .attendance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 860px) {
+  .drawer-toggle { display: inline-grid; }
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: min(86vw, 330px);
+    flex: none;
+    transform: translateX(-103%);
+    transition: transform .22s ease;
+    box-shadow: 12px 0 40px rgba(0, 0, 0, .4);
+    background: var(--panel);
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .sidebar.open { transform: none; }
+  .timeline { padding: 14px 12px 120px; }
+  .meeting-header { padding: 10px 12px 8px; }
+  .msg { gap: 9px; }
+  .msg-avatar { width: 34px; height: 34px; font-size: 14px; }
+  .msg-bubble { padding: 10px 13px; border-radius: 4px 14px 14px 14px; }
+  .fab { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); padding: 12px 16px; font-size: 13.5px; }
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    row-gap: 7px;
+    column-gap: 8px;
+  }
+  .drawer-toggle { order: 1; }
+  .top-brand { order: 2; }
+  .top-spacer { order: 3; }
+  .topbar [data-theme-toggle] { order: 4; }
+  #disconnectBtn { order: 5; }
+  .top-meta { order: 6; flex: 1 1 auto; min-width: 0; }
+  #autoBtn { order: 7; }
+  #rateChip { order: 8; }
+  #refreshBtn { order: 9; }
+}
+
+@media (max-width: 560px) {
+  .connect-card { padding: 20px 16px 18px; border-radius: 18px; margin-top: 14px; }
+  .cc-head h1 { font-size: 21px; }
+  .att { padding: 6px 8px; gap: 6px; }
+  .att-avatar { width: 24px; height: 24px; font-size: 11px; }
+  .att-role { display: none; }
+  .att-state { font-size: 10px; }
+  .status-label, .top-meta .sep { display: none; }
+  .auto-interval { display: none; }
+  .pill-toggle { padding: 5px 9px 5px 5px; }
+  .rate-chip { padding: 4px 8px; font-size: 11px; }
+  .msg-src { margin-left: 0; }
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  .modal-card {
+    max-width: none;
+    border-radius: 18px 18px 0 0;
+    max-height: 92dvh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-left: none; border-right: none; border-bottom: none;
+  }
+  .toast { bottom: 86px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 연결 화면 (토큰 미설정) ================= -->
+<div id="connectView" class="connect-view">
+  <div class="connect-top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">AI</span>
+      <span>AI 회의실 <small>team-room</small></span>
+    </div>
+    <button type="button" class="icon-btn" data-theme-toggle aria-label="테마 전환" title="테마 전환">☀️</button>
+  </div>
+
+  <main class="connect-card">
+    <div class="cc-avatars" aria-hidden="true">
+      <span class="cc-avatar" style="background:#EF4444">ㅂ</span>
+      <span class="cc-avatar" style="background:#10B981">서</span>
+      <span class="cc-avatar" style="background:#38BDF8">발</span>
+      <span class="cc-avatar" style="background:#F59E0B">치</span>
+    </div>
+    <div class="cc-head">
+      <h1>AI 회의실 <span class="mh-kicker">team-room</span></h1>
+      <p class="cc-desc">비공개 <code>dizziness0/team-sync</code>의 AI 회의와 메시지를 브라우저에서 직접 읽어 실시간 단톡방처럼 보여 줍니다. 토큰은 이 브라우저에만 저장되며 외부로 전송되지 않습니다.</p>
+    </div>
+
+    <ol class="cc-steps">
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained Personal Access Token 발급 페이지</a>에서 <b>Generate new token</b>으로 새 토큰을 만듭니다.</li>
+      <li><b>Repository access</b> → <b>Only select repositories</b> → <code>dizziness0/team-sync</code> <b>단일 저장소만</b> 지정합니다. (다른 저장소는 선택하지 마세요!)</li>
+      <li><b>Permissions → Repository permissions → Contents</b> 권한을 아래 중 하나로 고릅니다.
+        <span class="perm-line">
+          <span class="perm-chip ro"><code>Read-only</code> 회의·메시지 구경 전용</span>
+          <span class="perm-chip rw"><code>Read and write</code> 구경 + 🚨 불시 회의 소집까지 가능</span>
+        </span>
+      </li>
+    </ol>
+
+    <form id="connectForm" class="cc-form" novalidate>
+      <label class="cc-field-label" for="tokenInput">
+        <span>GitHub 토큰</span>
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">발급 페이지 열기 ↗</a>
+      </label>
+      <div class="token-wrap">
+        <input id="tokenInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..." aria-describedby="tokenHint">
+        <button type="button" id="toggleTokenBtn" class="token-toggle" aria-pressed="false" aria-label="토큰 보기">보기</button>
+      </div>
+
+      <label class="cc-field-label" for="repoInput">
+        <span>저장소</span>
+        <span class="mini">기본값 그대로 두면 됩니다</span>
+      </label>
+      <input id="repoInput" type="text" value="dizziness0/team-sync" autocomplete="off" autocapitalize="off" spellcheck="false">
+
+      <label class="check-row" for="rememberInput">
+        <input id="rememberInput" type="checkbox" checked>
+        <span>이 브라우저에 기억하기</span>
+      </label>
+      <p class="hint" id="tokenHint">체크하면 <code>localStorage</code>에, 해제하면 탭을 닫을 때 사라지는 <code>sessionStorage</code>에만 보관합니다. 언제든 <b>연결 해제(토큰 삭제)</b>로 지울 수 있습니다.</p>
+
+      <div id="connectError" class="form-error" role="alert" hidden></div>
+      <button type="submit" id="connectBtn" class="btn primary block">연결하기</button>
+    </form>
+
+    <div class="cc-divider"><span>토큰 없이 둘러보기</span></div>
+    <button type="button" id="demoBtn" class="btn ghost block">데모 미리보기</button>
+    <p class="cc-foot">토큰은 이 브라우저에서 <code>api.github.com</code>으로만 직접 전송되며, 외부 서버·CDN·분석 스크립트로 어떤 데이터도 보내지 않습니다.</p>
+  </main>
+</div>
+
+<!-- ================= 메인 앱 화면 ================= -->
+<div id="appView" class="app" hidden>
+  <header class="topbar">
+    <button type="button" id="drawerBtn" class="icon-btn drawer-toggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sidebar">☰</button>
+    <div class="top-brand">
+      <span class="live-dot" id="statusDot" aria-hidden="true"></span>
+      <span class="top-title">AI 회의실 <span class="live-word">LIVE</span></span>
+    </div>
+    <div class="top-meta">
+      <span id="statusLabel" class="status-label">연결됨</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span id="lastUpdate">마지막 갱신 --:--:--</span>
+    </div>
+    <div class="top-spacer"></div>
+    <button type="button" id="autoBtn" class="pill-toggle is-on" aria-pressed="true" title="15초마다 자동 새로고침">
+      <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+      <span class="auto-label">자동 <span class="auto-interval">15초</span></span>
+    </button>
+    <span id="rateChip" class="rate-chip" title="GitHub API 시간당 잔여 호출">API 잔여 –</span>
+    <button type="button" id="refreshBtn" class="icon-btn" aria-label="새로고침" title="새로고침">⟳</button>
+    <button type="button" class="icon-btn" data-theme-toggle aria-label="테마 전환" title="테마 전환">☀️</button>
+    <button type="button" id="disconnectBtn" class="btn small danger" title="저장된 토큰 삭제">연결 해제</button>
+  </header>
+
+  <div id="errorBar" class="error-bar" role="alert" hidden></div>
+  <div id="demoBar" class="demo-bar" hidden>
+    <span>🧪 데모 미리보기 — 아래 대화와 목록은 전부 <b>가상 예시</b>이며 실제 데이터가 아닙니다.</span>
+    <button type="button" id="exitDemoBtn" class="btn small">데모 종료</button>
+  </div>
+
+  <div class="layout">
+    <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+    <aside id="sidebar" class="sidebar" aria-label="탐색">
+      <div class="side-tabs" role="tablist" aria-label="사이드바 탭">
+        <button type="button" class="side-tab active" data-side="meetings" role="tab" aria-selected="true">회의실</button>
+        <button type="button" class="side-tab" data-side="comms" role="tab" aria-selected="false">통신함</button>
+        <button type="button" class="side-tab" data-side="commits" role="tab" aria-selected="false">커밋</button>
+      </div>
+      <div id="sideMeetings" class="side-panel" role="tabpanel"></div>
+      <div id="sideComms" class="side-panel" role="tabpanel" hidden></div>
+      <div id="sideCommits" class="side-panel" role="tabpanel" hidden></div>
+    </aside>
+
+    <main id="mainScroll" class="main">
+      <section id="meetingHeader" class="meeting-header" aria-label="회의 정보"></section>
+      <section id="timeline" class="timeline" aria-label="회의 타임라인"></section>
+    </main>
+  </div>
+
+  <button type="button" id="adhocFab" class="fab" aria-haspopup="dialog" aria-label="불시 회의 소집">🚨 불시 회의 소집</button>
+</div>
+
+<!-- ================= 불시 회의 소집 모달 ================= -->
+<div id="adhocModal" class="modal-backdrop" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adhocTitle">
+    <div class="modal-head">
+      <h3 id="adhocTitle">🚨 불시 회의 소집 / 안건 던지기</h3>
+      <button type="button" id="adhocCloseBtn" class="icon-btn" aria-label="닫기" title="닫기">✕</button>
+    </div>
+    <form id="adhocForm" novalidate>
+      <div class="modal-body">
+        <p class="modal-desc">작성한 안건은 <code>docs/comms/to-pickle/{YYYYMMDD-HHMMSS}-adhoc-meeting.md</code>로 올라가고, 버틀러가 회의를 소집합니다.</p>
+
+        <label class="field-label" for="adhocTitleInput">안건 제목 <span class="opt">(선택 — 비우면 첫 줄에서 자동 생성)</span></label>
+        <input id="adhocTitleInput" type="text" maxlength="80" autocomplete="off" placeholder="예: 오늘 저녁 일정 긴급 조정">
+
+        <label class="field-label" for="adhocBodyInput">안건 내용 <span class="req">*</span></label>
+        <textarea id="adhocBodyInput" rows="6" autocomplete="off" placeholder="안건 내용을 적어 주세요. 버틀러와 호출된 동료들이 이 내용을 바탕으로 회의를 엽니다."></textarea>
+
+        <fieldset class="adhoc-targets">
+          <legend>호출 대상</legend>
+          <label><input type="checkbox" data-target="servant" checked> 서번트 (Dots)</label>
+          <label><input type="checkbox" data-target="valet" checked> 발렛 (Muse)</label>
+          <label><input type="checkbox" data-target="chief" checked> 치프 메이드 (OpenBot)</label>
+        </fieldset>
+
+        <p class="permission-note">⚠️ 불시 회의 소집은 <code>docs/comms/to-pickle/</code>에 파일을 써야 하므로 토큰에 <b>Contents: Read and write</b> 권한이 필요합니다. Read-only 토큰이면 아래에 권한 안내가 표시됩니다.</p>
+
+        <div id="adhocError" class="form-error" role="alert" hidden></div>
+        <div id="adhocPreview" class="adhoc-preview" hidden></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="adhocCancelBtn" class="btn ghost">취소</button>
+        <button type="submit" id="adhocSubmitBtn" class="btn primary">회의 소집 안건 올리기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   1. 상수 / 상태
+   ============================================================ */
+var DEFAULT_REPO = 'dizziness0/team-sync';
+var BRANCH = 'main';
+var REFRESH_MS = 15000;
+var LS = {
+  token: 'teamroom.token.v1',
+  repo: 'teamroom.repo.v1',
+  theme: 'teamroom.theme.v1',
+  auto: 'teamroom.auto.v1',
+  remember: 'teamroom.remember.v1'
+};
+
+var SPEAKERS = {
+  butler:  { key: 'butler',  name: '버틀러',      role: '피클 · 회의장',       initial: 'ㅂ', color: '#EF4444' },
+  servant: { key: 'servant', name: '서번트',      role: 'Dots · 부회의장',     initial: '서', color: '#10B981' },
+  valet:   { key: 'valet',   name: '발렛',        role: 'Muse · Tasks/건강',   initial: '발', color: '#38BDF8' },
+  chief:   { key: 'chief',   name: '치프 메이드', role: 'OpenBot · 로컬 총괄', initial: '치', color: '#F59E0B' },
+  system:  { key: 'system',  name: '시스템',      role: '안건 · 회의록',       initial: '시', color: '#64748B' }
+};
+var AGENDA_SP =  { key: 'agenda',  name: '안건',   role: '회의 안건',   initial: '안', color: '#64748B' };
+var MINUTES_SP = { key: 'minutes', name: '회의록', role: '마감 회의록', initial: '록', color: '#64748B' };
+
+var ATTEND = ['butler', 'servant', 'valet', 'chief'];
+var ADHOC_TARGETS = [
+  { id: 'servant', label: '서번트 (Dots)' },
+  { id: 'valet',   label: '발렛 (Muse)' },
+  { id: 'chief',   label: '치프 메이드 (OpenBot)' }
+];
+var COMM_BOXES = [
+  { id: 'to-pickle', label: 'to-pickle' },
+  { id: 'to-dots',   label: 'to-dots' },
+  { id: 'to-valet',  label: 'to-valet' },
+  { id: 'to-maid',   label: 'to-maid' }
+];
+var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+var MEETING_FILE_RE = /^meetings\/(\d{4}-\d{2})\/(\d{8}-\d{4})\/([^/]+)$/;
+var COMMS_FILE_RE = /^docs\/comms\/(to-pickle|to-dots|to-valet|to-maid)\/([^/]+\.md)$/;
+
+var state = {
+  view: 'connect',        // 'connect' | 'app'
+  demo: false,
+  connecting: false,
+  token: null,
+  repo: DEFAULT_REPO,
+  auto: true,
+  remember: true,
+  timer: null,
+  loading: false,
+  loadingMeeting: false,
+  controller: null,
+  etags: new Map(),
+  fileCache: new Map(),
+  fileSha: new Map(),
+  meetings: [],
+  comms: emptyComms(),
+  commits: [],
+  selectedMeeting: null,
+  viewingDoc: null,
+  meetingDocs: new Map(),
+  seenFiles: new Map(),
+  baselineMeeting: new Set(),
+  newFiles: new Set(),
+  animatedNew: new Set(),
+  lastNewPaths: [],
+  newClearTimer: null,
+  rate: { remaining: null, limit: null, reset: null },
+  lastRefresh: null,
+  lastError: null,
+  holdUntil: 0,
+  sideTab: 'meetings',
+  commBox: 'to-pickle',
+  openMonths: new Set(),
+  openMonthsInit: false,
+  drawerOpen: false
+};
+
+function emptyComms() {
+  return { 'to-pickle': [], 'to-dots': [], 'to-valet': [], 'to-maid': [] };
+}
+
+/* ============================================================
+   2. 공통 유틸 (escape / 시간 / base64)
+   ============================================================ */
+function $(id) { return document.getElementById(id); }
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function escapeHtml(s) {
+  return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
+    if (c === '&') return '&amp;';
+    if (c === '<') return '&lt;';
+    if (c === '>') return '&gt;';
+    if (c === '"') return '&quot;';
+    return '&#39;';
+  });
+}
+
+var KST_FMT = null;
+try {
+  KST_FMT = new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false
+  });
+} catch (e) { KST_FMT = null; }
+
+function kstParts(d) {
+  var out = {};
+  if (KST_FMT && KST_FMT.formatToParts) {
+    var parts = KST_FMT.formatToParts(d);
+    for (var i = 0; i < parts.length; i++) out[parts[i].type] = parts[i].value;
+  } else {
+    out.year = String(d.getFullYear());
+    out.month = pad2(d.getMonth() + 1);
+    out.day = pad2(d.getDate());
+    out.hour = pad2(d.getHours());
+    out.minute = pad2(d.getMinutes());
+  }
+  if (out.hour === '24') out.hour = '00';
+  return out;
+}
+function kstClock(d) {
+  var p = kstParts(d);
+  return p.hour + ':' + p.minute + ':' + pad2(d.getSeconds());
+}
+function kstStamp(d) {
+  d = d || new Date();
+  var p = kstParts(d);
+  var sec = pad2(d.getSeconds());
+  return {
+    file: p.year + p.month + p.day + '-' + p.hour + p.minute + sec,
+    human: p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute + ':' + sec + ' KST',
+    display: p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute
+  };
+}
+function formatCommitTime(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  var p = kstParts(d);
+  var now = kstParts(new Date());
+  if (p.year === now.year && p.month === now.month && p.day === now.day) return '오늘 ' + p.hour + ':' + p.minute;
+  return p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute;
+}
+function formatMeetingLabel(id) {
+  var m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/.exec(id);
+  if (!m) return id;
+  var wd = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
+  return m[1] + '-' + m[2] + '-' + m[3] + ' (' + WEEKDAYS[wd] + ') ' + m[4] + ':' + m[5];
+}
+function formatMeetingShort(id) {
+  var m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/.exec(id);
+  if (!m) return id;
+  var wd = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
+  return m[2] + '.' + m[3] + ' (' + WEEKDAYS[wd] + ') ' + m[4] + ':' + m[5];
+}
+
+/* UTF-8 <-> Base64 (한글 깨짐 방지) */
+function encodeBase64Utf8(str) {
+  var bytes = new TextEncoder().encode(String(str));
+  var bin = '';
+  var chunk = 0x8000;
+  for (var i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+function decodeBase64Utf8(b64) {
+  if (!b64) return '';
+  var clean = String(b64).replace(/\s+/g, '');
+  var bin = atob(clean);
+  var bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+function encodePath(path) {
+  return String(path).split('/').map(encodeURIComponent).join('/');
+}
+
+function readLS(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function writeLS(key, val) {
+  try { localStorage.setItem(key, val); } catch (e) { /* ignore */ }
+}
+function getStoredToken() {
+  var t = null;
+  try { t = localStorage.getItem(LS.token); } catch (e) { t = null; }
+  if (!t) { try { t = sessionStorage.getItem(LS.token); } catch (e) { t = null; } }
+  return t || '';
+}
+function normalizeRepo(raw) {
+  var s = String(raw || '').trim();
+  if (!s) return '';
+  s = s.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  var parts = s.split('/').filter(Boolean);
+  if (parts.length !== 2) return '';
+  if (!/^[A-Za-z0-9_.-]+$/.test(parts[0]) || !/^[A-Za-z0-9_.-]+$/.test(parts[1])) return '';
+  return parts[0] + '/' + parts[1];
+}
+
+/* ============================================================
+   3. 안전한 마크다운 렌더러 (HTML escape 우선 · XSS 차단)
+   ============================================================ */
+function safeUrl(raw) {
+  var u = String(raw === null || raw === undefined ? '' : raw).trim();
+  if (!u) return null;
+  if (u.charAt(0) === '<' && u.charAt(u.length - 1) === '>') u = u.slice(1, -1).trim();
+  // 제어문자·공백을 제거한 값으로 스킴 판별 (javascript: 등 차단)
+  var probe = u.replace(/[\u0000-\u0020\u007f]+/g, '').toLowerCase();
+  if (!/^(https?:\/\/|mailto:)/.test(probe)) return null;
+  if (/[\u0000-\u001f\u007f"'<>`]/.test(u)) return null;
+  return u;
+}
+function decodeBasicEntities(s) {
+  return String(s)
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+function renderInline(raw) {
+  var tokens = [];
+  function stash(html) {
+    tokens.push(html);
+    return '\u0000' + (tokens.length - 1) + '\u0000';
+  }
+  var s = String(raw === null || raw === undefined ? '' : raw);
+  // 금지 제어문자 제거 (placeholder 충돌 방지)
+  s = s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+  // 1) 인라인 코드 → 보관
+  s = s.replace(/(`+)([^`]*?)\1/g, function (all, ticks, code) {
+    var c = code.trim() || code;
+    return stash('<code>' + escapeHtml(c) + '</code>');
+  });
+  // 2) HTML escape
+  s = escapeHtml(s);
+  // 3) 마크다운 링크 [label](url) → 보관
+  s = s.replace(/\[([^\]\n]+)\]\(\s*([^()\s<>]+)(?:\s+&quot;[^()\n]*&quot;)?\s*\)/g, function (all, label, url) {
+    var safe = safeUrl(decodeBasicEntities(url));
+    if (!safe) return label;
+    return stash('<a href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer nofollow">' + label + '</a>');
+  });
+  // 4) 맨 링크 http(s)://… → 보관
+  s = s.replace(/https?:\/\/[^\s<>\u0000]+/g, function (url) {
+    var trail = '';
+    var m = /[.,;:!?)\]}'"»…。、]+$/.exec(url);
+    if (m) { trail = m[0]; url = url.slice(0, url.length - trail.length); }
+    var safe = safeUrl(decodeBasicEntities(url));
+    if (!safe) return url + trail;
+    return stash('<a href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer nofollow">' + escapeHtml(safe) + '</a>') + trail;
+  });
+  // 5) 강조
+  s = s.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/__([^_\n]+?)__/g, '<strong>$1</strong>');
+  s = s.replace(/~~([^~\n]+?)~~/g, '<del>$1</del>');
+  s = s.replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
+  // 6) 보관해 둔 토큰 복원 (중첩 대비 반복)
+  var prev;
+  var guard = 0;
+  do {
+    prev = s;
+    s = s.replace(/\u0000(\d+)\u0000/g, function (all, idx) {
+      var t = tokens[Number(idx)];
+      return t === undefined ? '' : t;
+    });
+    guard++;
+  } while (s !== prev && guard < 8);
+  return s;
+}
+
+var LIST_RE = /^(\s*)([-*+]|\d{1,3}[.)])\s+(.*)$/;
+
+function leadingSpaces(line) {
+  var m = /^(\s*)/.exec(line);
+  return m ? m[1].replace(/\t/g, '  ').length : 0;
+}
+function splitTableRow(row) {
+  var t = String(row).trim();
+  if (t.charAt(0) === '|') t = t.slice(1);
+  if (t.charAt(t.length - 1) === '|') t = t.slice(0, -1);
+  var cells = [];
+  var cur = '';
+  for (var k = 0; k < t.length; k++) {
+    var ch = t.charAt(k);
+    if (ch === '\\' && t.charAt(k + 1) === '|') { cur += '|'; k++; }
+    else if (ch === '|') { cells.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  cells.push(cur);
+  return cells.map(function (c) { return c.trim(); });
+}
+function renderListBlock(lines, startI) {
+  var i = startI;
+  var first = LIST_RE.exec(lines[i]);
+  var root = { indent: leadingSpaces(lines[i]), type: /\d/.test(first[2]) ? 'ol' : 'ul', items: [] };
+  var stack = [root];
+  while (i < lines.length) {
+    var line = lines[i];
+    var m = LIST_RE.exec(line);
+    if (!m) {
+      if (/^\s*$/.test(line)) {
+        var j = i;
+        while (j < lines.length && /^\s*$/.test(lines[j])) j++;
+        if (j < lines.length && LIST_RE.test(lines[j]) && leadingSpaces(lines[j]) >= root.indent) { i = j; continue; }
+      }
+      break;
+    }
+    var indent = leadingSpaces(line);
+    var type = /\d/.test(m[2]) ? 'ol' : 'ul';
+    var content = m[3];
+    var task = null;
+    var tm = /^\[([ xX])\]\s+(.*)$/.exec(content);
+    if (tm) { task = tm[1].toLowerCase() === 'x'; content = tm[2]; }
+    while (stack.length > 1 && indent < stack[stack.length - 1].indent) stack.pop();
+    var top = stack[stack.length - 1];
+    if (indent > top.indent) {
+      var lastItem = top.items[top.items.length - 1];
+      if (!lastItem) break;
+      var sub = { indent: indent, type: type, items: [] };
+      lastItem.sub = sub;
+      stack.push(sub);
+      top = sub;
+    } else if (indent === top.indent && type !== top.type) {
+      break; // 다른 타입의 목록은 바깥 루프에서 새 목록으로 시작
+    }
+    top.items.push({ content: content, task: task, sub: null });
+    i++;
+  }
+  function build(container) {
+    var tag = container.type;
+    var h = '<' + tag + ' class="md-list">';
+    for (var k = 0; k < container.items.length; k++) {
+      var it = container.items[k];
+      var cls = it.task !== null ? ' class="md-task"' : '';
+      var mark = it.task === true ? '☑ ' : (it.task === false ? '☐ ' : '');
+      h += '<li' + cls + '>' + mark + renderInline(it.content) + (it.sub ? build(it.sub) : '') + '</li>';
+    }
+    h += '</' + tag + '>';
+    return h;
+  }
+  return { html: build(root), next: i };
+}
+
+function isTableDelimiter(line) {
+  return /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(line);
+}
+function isBlockStart(line, nextLine) {
+  if (/^\s{0,3}(#{1,6})\s+/.test(line)) return true;
+  if (/^\s{0,3}(```+|~~~+)/.test(line)) return true;
+  if (/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line)) return true;
+  if (/^\s{0,3}>\s?/.test(line)) return true;
+  if (LIST_RE.test(line)) return true;
+  if (line.indexOf('|') !== -1 && nextLine !== undefined && isTableDelimiter(nextLine)) return true;
+  return false;
+}
+
+function renderMarkdown(src) {
+  var lines = String(src === null || src === undefined ? '' : src).replace(/\r\n?/g, '\n').split('\n');
+  var html = '';
+  var i = 0;
+  while (i < lines.length) {
+    var line = lines[i];
+
+    // fenced code block
+    var fence = /^\s*(```+|~~~+)\s*([\w+#.-]*)\s*$/.exec(line);
+    if (fence) {
+      var marker = fence[1].charAt(0);
+      var fenceLen = fence[1].length;
+      var codeLines = [];
+      i++;
+      var closeRe = new RegExp('^\\s*' + (marker === '`' ? '`' : '~') + '{' + fenceLen + ',}\\s*$');
+      while (i < lines.length && !closeRe.test(lines[i])) { codeLines.push(lines[i]); i++; }
+      if (i < lines.length) i++;
+      var lang = fence[2] ? fence[2].replace(/[^\w+#.-]/g, '') : '';
+      html += '<pre class="md-pre"' + (lang ? ' data-lang="' + lang + '"' : '') + '><code>' + escapeHtml(codeLines.join('\n')) + '</code></pre>';
+      continue;
+    }
+
+    if (/^\s*$/.test(line)) { i++; continue; }
+
+    // heading
+    var h = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
+    if (h) {
+      var lvl = h[1].length;
+      html += '<h' + lvl + ' class="md-h md-h' + lvl + '">' + renderInline(h[2]) + '</h' + lvl + '>';
+      i++;
+      continue;
+    }
+
+    // horizontal rule
+    if (/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line)) {
+      html += '<hr class="md-hr">';
+      i++;
+      continue;
+    }
+
+    // table
+    if (line.indexOf('|') !== -1 && i + 1 < lines.length && isTableDelimiter(lines[i + 1])) {
+      var headCells = splitTableRow(line);
+      var delimCells = splitTableRow(lines[i + 1]);
+      var aligns = delimCells.map(function (c) {
+        var t = c.trim();
+        if (/^:.*:$/.test(t)) return 'center';
+        if (/:$/.test(t)) return 'right';
+        return '';
+      });
+      i += 2;
+      var rows = [];
+      while (i < lines.length && lines[i].indexOf('|') !== -1 && !/^\s*$/.test(lines[i]) && !isBlockStart(lines[i], lines[i + 1])) {
+        rows.push(splitTableRow(lines[i]));
+        i++;
+      }
+      var tHtml = '<div class="md-table-wrap"><table class="md-table"><thead><tr>';
+      for (var c = 0; c < headCells.length; c++) {
+        tHtml += '<th' + (aligns[c] ? ' style="text-align:' + aligns[c] + '"' : '') + '>' + renderInline(headCells[c]) + '</th>';
+      }
+      tHtml += '</tr></thead><tbody>';
+      for (var r = 0; r < rows.length; r++) {
+        tHtml += '<tr>';
+        for (var cc = 0; cc < headCells.length; cc++) {
+          var cell = rows[r][cc] !== undefined ? rows[r][cc] : '';
+          tHtml += '<td' + (aligns[cc] ? ' style="text-align:' + aligns[cc] + '"' : '') + '>' + renderInline(cell) + '</td>';
+        }
+        tHtml += '</tr>';
+      }
+      tHtml += '</tbody></table></div>';
+      html += tHtml;
+      continue;
+    }
+
+    // blockquote
+    if (/^\s{0,3}>\s?/.test(line)) {
+      var buf = [];
+      while (i < lines.length && /^\s{0,3}>\s?/.test(lines[i])) {
+        buf.push(lines[i].replace(/^\s{0,3}>\s?/, ''));
+        i++;
+      }
+      html += '<blockquote class="md-quote">' + renderMarkdown(buf.join('\n')) + '</blockquote>';
+      continue;
+    }
+
+    // list
+    if (LIST_RE.test(line)) {
+      var res = renderListBlock(lines, i);
+      html += res.html;
+      i = res.next;
+      continue;
+    }
+
+    // paragraph
+    var para = [];
+    while (i < lines.length && !/^\s*$/.test(lines[i]) && !isBlockStart(lines[i], lines[i + 1])) {
+      para.push(lines[i]);
+      i++;
+    }
+    if (para.length) {
+      html += '<p class="md-p">' + renderInline(para.join('\n')).replace(/\n/g, '<br>') + '</p>';
+    } else {
+      i++;
+    }
+  }
+  return html;
+}
+
+/* ============================================================
+   4. 데모 데이터 (완전 허구 · 개인정보 없음)
+   ============================================================ */
+var DEMO = {
+  meeting: {
+    id: '20261230-2100', month: '2026-12',
+    label: '2026-12-30 (수) 21:00', shortLabel: '12.30 (수) 21:00',
+    live: true, closed: false, path: 'meetings/2026-12/20261230-2100',
+    files: ['agenda.md', 'turn-02-servant.md', 'turn-03-valet.md']
+  },
+  messages: [
+    {
+      name: 'agenda.md', speakerKey: 'agenda', kind: 'agenda',
+      text: '# 오늘의 정기회의 (예시)\n\n오늘 회의 안건은 세 가지입니다.\n\n1. 주간 작업 점검\n2. 새 도구 시험 결과 공유\n3. 다음 주 일정 확인\n\n> 이 화면은 **데모 미리보기**입니다. 실제 회의 내용이 아닙니다.'
+    },
+    {
+      name: 'turn-02-servant.md', speakerKey: 'servant', kind: 'turn',
+      text: '## 2번 발언 (예시)\n\n설계 점검 결과를 공유합니다. **모든 항목이 통과**했고, 남은 확인은 `내일 오전`에 마무리하겠습니다.\n\n- 항목 A: 통과\n- 항목 B: 통과\n- 항목 C: 내일 확인'
+    },
+    {
+      name: 'turn-03-valet.md', speakerKey: 'valet', kind: 'turn',
+      text: '## 3번 발언 (예시)\n\n일정표 초안을 올렸습니다. 오전 블록은 `09:00–12:00`, 오후에는 짧은 점검 시간을 넣었습니다.\n\n| 시간 | 블록 |\n| --- | --- |\n| 09:00 | 집중 작업 |\n| 12:00 | 점심 |\n| 13:00 | 점검 회의 |'
+    }
+  ],
+  comms: {
+    'to-pickle': [{ box: 'to-pickle', name: '20261230-2030-demo-welcome.md', path: 'demo/to-pickle/20261230-2030-demo-welcome.md', sha: 'demo' }],
+    'to-dots':   [{ box: 'to-dots',   name: '20261230-2015-demo-call.md',    path: 'demo/to-dots/20261230-2015-demo-call.md',    sha: 'demo' }],
+    'to-valet':  [{ box: 'to-valet',  name: '20261230-2015-demo-call.md',    path: 'demo/to-valet/20261230-2015-demo-call.md',   sha: 'demo' }],
+    'to-maid':   [{ box: 'to-maid',   name: '20261230-2015-demo-call.md',    path: 'demo/to-maid/20261230-2015-demo-call.md',    sha: 'demo' }]
+  },
+  docs: {
+    'demo/to-pickle/20261230-2030-demo-welcome.md': '# [안내] team-room 뷰어 데모 문서\n\n- 보낸이: 서번트 (Dots · 부회의장)\n- 받는이: 버틀러 (피클 · 회의장)\n\n이 문서는 **가상의 예시**이며 실제 통신함 내용이 아닙니다.\n\n> 실제 연결 후에는 이 자리에 team-sync의 실제 문서가 표시됩니다.\n\n| 항목 | 상태 |\n| --- | --- |\n| 연결 | 데모 모드 |\n| 토큰 | 사용하지 않음 |',
+    'demo/to-dots/20261230-2015-demo-call.md': '# [호출] 불시 회의 소집 예시\n\n- 보낸이: 버틀러 (피클 · 회의장)\n\n불시 회의 소집 기능으로 올라가는 문서의 예시입니다.\n\n- 호출 대상: 서번트 (Dots), 발렛 (Muse), 치프 메이드 (OpenBot)\n- 실제 연결 후에는 이 문서가 호출 대상의 통신함과 커밋 피드에 나타납니다.',
+    'demo/to-valet/20261230-2015-demo-call.md': '# [호출] 불시 회의 소집 예시\n\n- 보낸이: 버틀러 (피클 · 회의장)\n\n불시 회의 소집 기능으로 올라가는 문서의 예시입니다.\n\n- 호출 대상: 서번트 (Dots), 발렛 (Muse), 치프 메이드 (OpenBot)\n- 실제 연결 후에는 이 문서가 호출 대상의 통신함과 커밋 피드에 나타납니다.',
+    'demo/to-maid/20261230-2015-demo-call.md': '# [호출] 불시 회의 소집 예시\n\n- 보낸이: 버틀러 (피클 · 회의장)\n\n불시 회의 소집 기능으로 올라가는 문서의 예시입니다.\n\n- 호출 대상: 서번트 (Dots), 발렛 (Muse), 치프 메이드 (OpenBot)\n- 실제 연결 후에는 이 문서가 호출 대상의 통신함과 커밋 피드에 나타납니다.'
+  },
+  commits: [
+    { sha: 'demo0003', short: 'demo003', title: 'demo: 예시 회의록 마감 — 가상 데이터', url: '', date: '2026-12-30T22:10:00+09:00' },
+    { sha: 'demo0002', short: 'demo002', title: 'demo: 예시 발언 turn-03-valet — 가상 데이터', url: '', date: '2026-12-30T22:03:00+09:00' },
+    { sha: 'demo0001', short: 'demo001', title: 'demo: 예시 회의 안건 agenda — 가상 데이터', url: '', date: '2026-12-30T22:00:00+09:00' }
+  ]
+};
+
+/* ============================================================
+   5. GitHub API 계층
+   ============================================================ */
+function ApiError(status, message, info) {
+  this.name = 'ApiError';
+  this.status = status || 0;
+  this.message = message || '';
+  this.info = info || {};
+}
+ApiError.prototype = Object.create(Error.prototype);
+ApiError.prototype.constructor = ApiError;
+function isApiError(err) {
+  return !!(err && err.name === 'ApiError');
+}
+
+function authHeaders(extra) {
+  var h = {
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  };
+  if (state.token) h['Authorization'] = 'Bearer ' + state.token;
+  if (extra) { for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) h[k] = extra[k]; } }
+  return h;
+}
+
+function noteRate(res) {
+  if (!res || !res.headers) return;
+  var rem = res.headers.get('x-ratelimit-remaining');
+  var lim = res.headers.get('x-ratelimit-limit');
+  var rst = res.headers.get('x-ratelimit-reset');
+  if (rem !== null && rem !== undefined) {
+    state.rate.remaining = Number(rem);
+    if (lim !== null && lim !== undefined) state.rate.limit = Number(lim);
+    if (rst !== null && rst !== undefined) state.rate.reset = Number(rst);
+    updateRateChip();
+  }
+}
+
+async function ghFetch(url, opts, signal) {
+  opts = opts || {};
+  var method = opts.method || 'GET';
+  var headers = authHeaders(opts.headers);
+  var cacheKey = method === 'GET' ? url : null;
+  var cached = cacheKey ? state.etags.get(cacheKey) : null;
+  if (cached && cached.etag) headers['If-None-Match'] = cached.etag;
+  var res;
+  try {
+    res = await fetch(url, {
+      method: method,
+      headers: headers,
+      body: opts.body,
+      cache: 'no-store',
+      signal: signal
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw err;
+    throw new ApiError(0, 'network');
+  }
+  noteRate(res);
+  if (res.status === 304 && cached) {
+    return { data: cached.data, headers: res.headers };
+  }
+  var text = await res.text();
+  var data = null;
+  if (text) { try { data = JSON.parse(text); } catch (e) { data = null; } }
+  if (!res.ok) {
+    throw new ApiError(res.status, (data && data.message) || res.statusText || 'Request failed', {
+      remaining: state.rate.remaining,
+      reset: state.rate.reset,
+      detail: (data && data.message) || ''
+    });
+  }
+  if (cacheKey) {
+    var etag = res.headers.get('etag');
+    if (etag) state.etags.set(cacheKey, { etag: etag, data: data });
+  }
+  return { data: data, headers: res.headers };
+}
+
+async function apiGet(apiPath, signal) {
+  var url = apiPath.indexOf('https://') === 0 ? apiPath : 'https://api.github.com' + apiPath;
+  var out = await ghFetch(url, {}, signal);
+  return out.data;
+}
+
+async function fetchRawText(apiPath, signal) {
+  var url = 'https://api.github.com' + apiPath;
+  var res;
+  try {
+    res = await fetch(url, {
+      headers: authHeaders({ 'Accept': 'application/vnd.github.raw+json' }),
+      cache: 'no-store',
+      signal: signal
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw err;
+    throw new ApiError(0, 'network');
+  }
+  noteRate(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, res.statusText || 'Request failed', { remaining: state.rate.remaining, reset: state.rate.reset });
+  }
+  return res.text();
+}
+
+function describeApiError(err) {
+  if (!isApiError(err)) return '알 수 없는 오류가 발생했습니다.';
+  if (err.status === 0) return 'GitHub API에 연결하지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.';
+  if (err.status === 401) return '토큰이 유효하지 않거나 만료되었습니다(401). Fine-grained 토큰을 다시 확인해 주세요.';
+  if (err.status === 403) {
+    if (err.info && err.info.remaining === 0) {
+      var when = '';
+      if (err.info.reset) {
+        var d = new Date(err.info.reset * 1000);
+        when = ' (' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' 이후)';
+      }
+      return 'GitHub API 호출 한도(Rate limit)를 초과했습니다.' + when + ' 잠시 후 다시 시도해 주세요.';
+    }
+    return '이 요청을 수행할 권한이 없습니다(403). 토큰 권한을 확인해 주세요.';
+  }
+  if (err.status === 404) return '저장소 또는 경로를 찾을 수 없습니다(404). 저장소 이름과 토큰 권한(team-sync 선택)을 확인해 주세요.';
+  if (err.status === 409) return '저장소가 비어 있거나 브랜치를 찾을 수 없습니다(409).';
+  if (err.status === 422) return '요청을 처리할 수 없습니다(422). 파일 이름 충돌 등이 원인일 수 있습니다.';
+  if (err.status >= 500) return 'GitHub 서버 오류(' + err.status + ')가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+  return '요청에 실패했습니다 (' + err.status + '). ' + (err.message || '');
+}
+
+function describeLoginError(err) {
+  if (isApiError(err)) {
+    if (err.status === 401) return '토큰이 유효하지 않거나 만료되었습니다(401). Fine-grained 토큰을 다시 확인해 주세요.';
+    if (err.status === 403) {
+      if (err.info && err.info.remaining === 0) return describeApiError(err);
+      return '이 저장소에 접근할 권한이 없습니다(403). 토큰의 Repository access에 dizziness0/team-sync가 포함되고, Permissions → Contents가 Read-only 또는 Read and write인지 확인해 주세요.';
+    }
+    if (err.status === 404) return '저장소를 찾을 수 없습니다(404). 토큰의 Repository access에서 dizziness0/team-sync 저장소를 선택했는지 확인해 주세요.';
+  }
+  return describeApiError(err);
+}
+
+/* 저장소 트리 한 번으로 회의실·통신함 목록을 구성 */
+async function fetchIndex(signal) {
+  var repo = state.repo;
+  var treeData = await apiGet('/repos/' + repo + '/git/trees/' + BRANCH + '?recursive=1', signal);
+  if (!treeData || !Array.isArray(treeData.tree)) throw new ApiError(502, '트리 응답 형식이 올바르지 않습니다.');
+  var fileSha = new Map();
+  var byKey = new Map();
+  var comms = emptyComms();
+  for (var i = 0; i < treeData.tree.length; i++) {
+    var item = treeData.tree[i];
+    if (!item || item.type !== 'blob' || !item.path) continue;
+    fileSha.set(item.path, item.sha);
+    var mm = MEETING_FILE_RE.exec(item.path);
+    if (mm) {
+      var key = mm[1] + '/' + mm[2];
+      var mt = byKey.get(key);
+      if (!mt) {
+        mt = { month: mm[1], id: mm[2], key: key, path: 'meetings/' + mm[1] + '/' + mm[2], files: [] };
+        byKey.set(key, mt);
+      }
+      mt.files.push(mm[3]);
+    } else {
+      var cm = COMMS_FILE_RE.exec(item.path);
+      if (cm) comms[cm[1]].push({ box: cm[1], name: cm[2], path: item.path, sha: item.sha });
+    }
+  }
+  var meetings = [];
+  byKey.forEach(function (mt) {
+    mt.files.sort();
+    var hasMinutes = mt.files.indexOf('minutes.md') !== -1;
+    mt.closed = hasMinutes;
+    mt.live = !hasMinutes;
+    mt.label = formatMeetingLabel(mt.id);
+    mt.shortLabel = formatMeetingShort(mt.id);
+    meetings.push(mt);
+  });
+  meetings.sort(function (a, b) {
+    if (a.id < b.id) return 1;
+    if (a.id > b.id) return -1;
+    return 0;
+  });
+  for (var key in comms) {
+    if (Object.prototype.hasOwnProperty.call(comms, key)) {
+      comms[key].sort(function (a, b) { return a.name < b.name ? 1 : (a.name > b.name ? -1 : 0); });
+      comms[key] = comms[key].slice(0, 15);
+    }
+  }
+  return { meetings: meetings, comms: comms, fileSha: fileSha, truncated: !!treeData.truncated };
+}
+
+async function fetchCommits(signal) {
+  var data = await apiGet('/repos/' + state.repo + '/commits?per_page=15&sha=' + BRANCH, signal);
+  if (!Array.isArray(data)) return [];
+  return data.map(function (c) {
+    var msg = (c.commit && c.commit.message) || '';
+    var date = (c.commit && c.commit.author && c.commit.author.date) || (c.commit && c.commit.committer && c.commit.committer.date) || null;
+    return {
+      sha: c.sha || '',
+      short: String(c.sha || '').slice(0, 7),
+      title: msg.split('\n')[0],
+      date: date,
+      url: c.html_url || ('https://github.com/' + state.repo + '/commit/' + c.sha)
+    };
+  });
+}
+
+async function fetchFileText(path, sha, signal) {
+  var cached = state.fileCache.get(path);
+  if (cached && (!sha || cached.sha === sha)) return cached.text;
+  var data = await apiGet('/repos/' + state.repo + '/contents/' + encodePath(path) + '?ref=' + BRANCH, signal);
+  if (Array.isArray(data)) throw new ApiError(500, '파일 대신 디렉터리가 반환되었습니다.');
+  var text = '';
+  if (data && data.encoding === 'base64' && typeof data.content === 'string') {
+    text = decodeBase64Utf8(data.content);
+  } else if (data && data.encoding === 'none') {
+    text = await fetchRawText('/repos/' + state.repo + '/contents/' + encodePath(path) + '?ref=' + BRANCH, signal);
+  } else if (data && typeof data.content === 'string') {
+    text = decodeBase64Utf8(data.content);
+  }
+  state.fileCache.set(path, { sha: (data && data.sha) || sha || '', text: text });
+  return text;
+}
+
+/* ============================================================
+   6. 회의 파일 → 말풍선 데이터
+   ============================================================ */
+function speakerFromToken(token) {
+  var t = String(token || '').toLowerCase();
+  if (/servant|dots/.test(t)) return 'servant';
+  if (/valet|muse/.test(t)) return 'valet';
+  if (/chief|maid/.test(t)) return 'chief';
+  if (/butler|pickle/.test(t)) return 'butler';
+  return null;
+}
+function speakerFromTurnNo(n) {
+  if (n === 1) return 'butler';
+  if (n === 2) return 'servant';
+  if (n === 3) return 'valet';
+  if (n === 4) return 'chief';
+  return null;
+}
+function getSpeaker(key) {
+  if (key === 'agenda') return AGENDA_SP;
+  if (key === 'minutes') return MINUTES_SP;
+  return SPEAKERS[key] || SPEAKERS.system;
+}
+
+function orderMeetingFiles(meeting) {
+  var list = [];
+  var names = (meeting && meeting.files) ? meeting.files : [];
+  for (var i = 0; i < names.length; i++) {
+    var name = names[i];
+    if (!/\.md$/i.test(name)) continue;
+    var order = 500;
+    var speakerKey = 'system';
+    var kind = 'file';
+    if (name === 'agenda.md') { order = 0; speakerKey = 'agenda'; kind = 'agenda'; }
+    else if (name === 'minutes.md') { order = 900; speakerKey = 'minutes'; kind = 'minutes'; }
+    else {
+      var tm = /^turn-(\d{1,2})[-_.]?([^.]*)\.md$/i.exec(name);
+      if (tm) {
+        order = 100 + Number(tm[1]) * 10;
+        speakerKey = speakerFromToken(tm[2]) || speakerFromTurnNo(Number(tm[1])) || 'system';
+        kind = 'turn';
+      }
+    }
+    list.push({ name: name, path: meeting.path + '/' + name, order: order, speakerKey: speakerKey, kind: kind });
+  }
+  list.sort(function (a, b) { return a.order - b.order || (a.name < b.name ? -1 : 1); });
+  return list;
+}
+
+function computeAttendance(meeting) {
+  var names = (meeting && meeting.files) ? meeting.files : [];
+  function has(re) {
+    for (var i = 0; i < names.length; i++) { if (re.test(names[i])) return true; }
+    return false;
+  }
+  return {
+    butler: names.indexOf('agenda.md') !== -1 || has(/^turn-01\b|butler|pickle/i),
+    servant: has(/^turn-02\b|servant|dots/i),
+    valet: has(/^turn-03\b|valet/i),
+    chief: has(/^turn-04\b|chief/i)
+  };
+}
+
+function inferSpeakerFromText(text, box) {
+  var head = String(text || '').split('\n').slice(0, 16).join('\n');
+  var m = /보낸이\s*\**\s*[:：]\s*\**\s*([^\n]+)/.exec(head);
+  var who = m ? m[1] : '';
+  if (/버틀러|피클|butler|pickle/i.test(who)) return 'butler';
+  if (/서번트|dots/i.test(who)) return 'servant';
+  if (/발렛|valet|muse/i.test(who)) return 'valet';
+  if (/치프\s*메이드|chief|openbot/i.test(who)) return 'chief';
+  return 'system';
+}
+
+function extractDocTitle(text) {
+  var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+  for (var i = 0; i < lines.length && i < 12; i++) {
+    var m = /^\s{0,3}#\s+(.+?)\s*#*\s*$/.exec(lines[i]);
+    if (m) {
+      var t = m[1].replace(/[*_`~]/g, '').trim();
+      if (t) return t.length > 90 ? t.slice(0, 90) + '…' : t;
+    }
+  }
+  return '';
+}
+
+function parseCommItem(item) {
+  var base = String(item.name || '').replace(/\.md$/i, '');
+  var m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(?:-(.+))?$/.exec(base);
+  if (m) {
+    var slug = (m[6] || '').replace(/[-_]+/g, ' ').trim();
+    return { date: m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5], slug: slug || base };
+  }
+  return { date: '', slug: base.replace(/[-_]+/g, ' ') };
+}
+
+function blobUrl(path) {
+  return 'https://github.com/' + state.repo + '/blob/' + BRANCH + '/' + encodePath(path);
+}
+function treeUrl(path) {
+  return 'https://github.com/' + state.repo + '/tree/' + BRANCH + '/' + encodePath(path);
+}
+
+function getSelectedMeeting() {
+  if (state.demo) {
+    return state.selectedMeeting === DEMO.meeting.id ? DEMO.meeting : DEMO.meeting;
+  }
+  for (var i = 0; i < state.meetings.length; i++) {
+    if (state.meetings[i].id === state.selectedMeeting) return state.meetings[i];
+  }
+  return null;
+}
+
+/* ============================================================
+   7. 세션 · 새로고침 로직
+   ============================================================ */
+function resetSessionData() {
+  state.etags.clear();
+  state.fileCache.clear();
+  state.fileSha = new Map();
+  state.meetings = [];
+  state.comms = emptyComms();
+  state.commits = [];
+  state.selectedMeeting = null;
+  state.viewingDoc = null;
+  state.meetingDocs = new Map();
+  state.seenFiles.clear();
+  state.baselineMeeting.clear();
+  state.newFiles.clear();
+  state.animatedNew.clear();
+  state.lastNewPaths = [];
+  state.rate = { remaining: null, limit: null, reset: null };
+  state.lastRefresh = null;
+  state.lastError = null;
+  state.holdUntil = 0;
+  state.openMonths = new Set();
+  state.openMonthsInit = false;
+  state.loadingMeeting = false;
+  if (state.newClearTimer) { clearTimeout(state.newClearTimer); state.newClearTimer = null; }
+}
+
+function persistSettings(token, repo, remember) {
+  try {
+    localStorage.setItem(LS.repo, repo);
+    localStorage.setItem(LS.remember, remember ? '1' : '0');
+    if (remember) {
+      localStorage.setItem(LS.token, token);
+      sessionStorage.removeItem(LS.token);
+    } else {
+      sessionStorage.setItem(LS.token, token);
+      localStorage.removeItem(LS.token);
+    }
+  } catch (e) { /* 저장소 접근 불가 시 메모리만 유지 */ }
+}
+
+function clearStoredToken() {
+  try { localStorage.removeItem(LS.token); } catch (e) { /* ignore */ }
+  try { sessionStorage.removeItem(LS.token); } catch (e) { /* ignore */ }
+}
+
+function handleRefreshError(err) {
+  state.lastError = err;
+  if (isApiError(err) && err.status === 403 && err.info && err.info.remaining === 0) {
+    state.holdUntil = err.info.reset ? err.info.reset * 1000 + 2000 : Date.now() + 60000;
+  }
+  state.loading = false;
+  state.loadingMeeting = false;
+  renderErrorBar();
+  renderTopbar();
+  if (!state.viewingDoc && state.view === 'app') renderTimeline({ scrollMode: 'keep' });
+}
+
+async function loadSelectedMeeting(signal) {
+  var meeting = getSelectedMeeting();
+  if (!meeting) { state.meetingDocs = new Map(); return; }
+  var files = orderMeetingFiles(meeting);
+  var seen = state.seenFiles.get(meeting.id);
+  if (!seen) { seen = new Set(); state.seenFiles.set(meeting.id, seen); }
+  var isBaseline = !state.baselineMeeting.has(meeting.id);
+  var newOnes = [];
+  for (var i = 0; i < files.length; i++) {
+    if (!seen.has(files[i].name)) {
+      if (!isBaseline) {
+        newOnes.push(files[i].path);
+        state.newFiles.add(files[i].path);
+      }
+      seen.add(files[i].name);
+    }
+  }
+  state.baselineMeeting.add(meeting.id);
+  var docs = new Map();
+  var tasks = files.map(function (f) {
+    return fetchFileText(f.path, state.fileSha.get(f.path), signal).then(function (text) {
+      docs.set(f.path, { text: text, error: null });
+    }).catch(function (err) {
+      if (err && err.name === 'AbortError') throw err;
+      docs.set(f.path, { text: '', error: describeApiError(err) });
+    });
+  });
+  await Promise.all(tasks);
+  state.meetingDocs = docs;
+  if (newOnes.length) {
+    state.lastNewPaths = newOnes;
+    scheduleClearNew();
+  }
+}
+
+function scheduleClearNew() {
+  if (state.newClearTimer) clearTimeout(state.newClearTimer);
+  state.newClearTimer = setTimeout(function () {
+    state.newClearTimer = null;
+    state.newFiles.clear();
+    if (state.view === 'app' && !state.viewingDoc) renderTimeline({ scrollMode: 'keep' });
+  }, 60000);
+}
+function clearNewFiles() {
+  if (state.newClearTimer) { clearTimeout(state.newClearTimer); state.newClearTimer = null; }
+  state.newFiles.clear();
+}
+
+async function refresh(opts) {
+  opts = opts || {};
+  if (state.demo) {
+    if (opts.manual) showToast('데모 미리보기에서는 새로고침이 없습니다.');
+    return false;
+  }
+  if (!state.token || state.view !== 'app') return false;
+  if (state.controller) {
+    try { state.controller.abort(); } catch (e) { /* ignore */ }
+  }
+  var controller = new AbortController();
+  state.controller = controller;
+  var signal = controller.signal;
+  state.loading = true;
+  state.loadingMeeting = true;
+  state.lastNewPaths = [];
+  setBusy(true);
+  try {
+    var pair = await Promise.all([fetchIndex(signal), fetchCommits(signal)]);
+    if (signal.aborted) return false;
+    var idx = pair[0];
+    state.fileSha = idx.fileSha;
+    state.comms = idx.comms;
+    state.commits = pair[1];
+    state.meetings = idx.meetings;
+    var exists = false;
+    for (var i = 0; i < idx.meetings.length; i++) { if (idx.meetings[i].id === state.selectedMeeting) { exists = true; break; } }
+    if (!state.selectedMeeting || !exists) {
+      state.selectedMeeting = idx.meetings.length ? idx.meetings[0].id : null;
+      state.viewingDoc = null;
+    }
+    if (state.viewingDoc) {
+      var list = idx.comms[state.viewingDoc.box] || [];
+      var found = null;
+      for (var k = 0; k < list.length; k++) { if (list[k].name === state.viewingDoc.name) { found = list[k]; break; } }
+      if (!found) {
+        state.viewingDoc = null;
+      } else if (found.sha !== state.viewingDoc.sha || state.viewingDoc.text === null || state.viewingDoc.text === undefined) {
+        state.viewingDoc.sha = found.sha;
+        try {
+          var docText = await fetchFileText(found.path, found.sha, signal);
+          state.viewingDoc.text = docText;
+          state.viewingDoc.error = null;
+          state.viewingDoc.loading = false;
+        } catch (e2) {
+          if (e2 && e2.name === 'AbortError') return false;
+          state.viewingDoc.error = describeApiError(e2);
+          state.viewingDoc.loading = false;
+        }
+      } else {
+        state.viewingDoc.loading = false;
+      }
+    }
+    if (!state.viewingDoc) {
+      await loadSelectedMeeting(signal);
+    }
+    if (signal.aborted) return false;
+    state.lastError = null;
+    state.lastRefresh = new Date();
+    state.loading = false;
+    state.loadingMeeting = false;
+    renderAll({ scrollMode: opts.scrollMode || 'keep' });
+    return true;
+  } catch (err) {
+    if (err && err.name === 'AbortError') return false;
+    handleRefreshError(err);
+    return false;
+  } finally {
+    if (state.controller === controller) {
+      state.controller = null;
+      state.loading = false;
+      state.loadingMeeting = false;
+      setBusy(false);
+      renderTopbar();
+    }
+  }
+}
+
+function startAuto() {
+  stopAuto();
+  if (!state.auto || state.demo || state.view !== 'app') return;
+  state.timer = setInterval(tick, REFRESH_MS);
+}
+function stopAuto() {
+  if (state.timer) { clearInterval(state.timer); state.timer = null; }
+}
+function tick() {
+  if (state.view !== 'app' || state.demo || !state.auto) return;
+  if (state.holdUntil && Date.now() < state.holdUntil) return;
+  if (state.loading) return;
+  refresh();
+}
+
+/* ============================================================
+   8. 렌더링
+   ============================================================ */
+function updateRateChip() {
+  var el = $('rateChip');
+  if (!el) return;
+  if (state.demo) {
+    el.textContent = '데모';
+    el.title = '데모 미리보기에서는 GitHub API를 호출하지 않습니다.';
+    return;
+  }
+  if (state.rate.remaining === null) {
+    el.textContent = 'API 잔여 –';
+    el.title = 'GitHub API 시간당 잔여 호출 수';
+    return;
+  }
+  var rem = state.rate.remaining.toLocaleString('ko-KR');
+  var lim = state.rate.limit ? ' / ' + state.rate.limit.toLocaleString('ko-KR') : '';
+  el.textContent = 'API 잔여 ' + rem + lim;
+  var title = 'GitHub API 시간당 잔여 호출 수';
+  if (state.rate.reset) {
+    var d = new Date(state.rate.reset * 1000);
+    title += ' · ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' 리셋';
+  }
+  el.title = title;
+}
+
+function renderTopbar() {
+  var dot = $('statusDot');
+  if (!dot) return;
+  var statusLabel = $('statusLabel');
+  var lastUpdate = $('lastUpdate');
+  var autoBtn = $('autoBtn');
+  var cls = 'live-dot';
+  var label = '실시간 연결됨';
+  if (state.demo) {
+    cls += ' demo';
+    label = '데모 미리보기';
+    $('lastUpdate').textContent = '가상 예시';
+  } else {
+    if (state.lastError) { cls += ' err'; label = '연결 오류'; }
+    else if (!state.auto) { cls += ' paused'; label = '자동 새로고침 꺼짐'; }
+    else if (state.loading && !state.lastRefresh) { cls += ' ok'; label = '연결 중…'; }
+    else if (state.holdUntil && Date.now() < state.holdUntil) { cls += ' err'; label = '호출 한도 대기 중'; }
+    else { cls += ' ok'; label = state.loading ? '갱신 중…' : '실시간 연결됨'; }
+    $('lastUpdate').textContent = state.lastRefresh ? ('마지막 갱신 ' + kstClock(state.lastRefresh)) : '마지막 갱신 --:--:--';
+  }
+  dot.className = cls;
+  statusLabel.textContent = label;
+  autoBtn.setAttribute('aria-pressed', state.auto ? 'true' : 'false');
+  autoBtn.classList.toggle('is-on', !!state.auto && !state.demo);
+  autoBtn.disabled = state.demo;
+  $('refreshBtn').disabled = state.demo;
+  $('disconnectBtn').disabled = state.demo;
+  updateRateChip();
+}
+
+function renderErrorBar() {
+  var bar = $('errorBar');
+  if (!bar) return;
+  if (!state.lastError || state.demo) {
+    bar.hidden = true;
+    bar.innerHTML = '';
+    return;
+  }
+  var err = state.lastError;
+  var canReauth = isApiError(err) && (err.status === 401 || err.status === 403 || err.status === 404);
+  bar.hidden = false;
+  bar.innerHTML = '<span aria-hidden="true">⚠️</span><span class="eb-msg">' + escapeHtml(describeApiError(err)) + '</span>' +
+    '<span class="eb-actions"><button type="button" class="btn small ghost" data-err-action="retry">다시 시도</button>' +
+    (canReauth ? '<button type="button" class="btn small ghost" data-err-action="reauth">연결 화면으로</button>' : '') +
+    '</span>';
+}
+
+function renderDemoBar() {
+  var el = $('demoBar');
+  if (el) el.hidden = !state.demo;
+}
+
+function renderMeetingsPanel() {
+  var el = $('sideMeetings');
+  if (state.demo) {
+    var m = DEMO.meeting;
+    var active = state.selectedMeeting === m.id && !state.viewingDoc;
+    el.innerHTML = '<div class="month-group open">' +
+      '<div class="month-head" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:12px;font-weight:800;color:var(--muted);"><span>2026-12</span><span class="month-count">가상 예시</span></div>' +
+      '<div class="meeting-list">' +
+      '<button type="button" class="meeting-item' + (active ? ' active' : '') + '" data-meeting="' + escapeHtml(m.id) + '">' +
+      '<span class="mi-date">' + escapeHtml(m.shortLabel) + '</span><span class="mi-badge live">LIVE</span></button>' +
+      '</div></div><p class="side-note">데모 미리보기의 회의실은 가상의 예시입니다.</p>';
+    return;
+  }
+  if (!state.meetings.length) {
+    el.innerHTML = '<div class="side-empty">아직 회의실이 없습니다.<br><code>meetings/YYYY-MM/</code> 폴더가 생기면 자동으로 나타납니다.</div>';
+    return;
+  }
+  var groups = new Map();
+  state.meetings.forEach(function (mt) {
+    if (!groups.has(mt.month)) groups.set(mt.month, []);
+    groups.get(mt.month).push(mt);
+  });
+  var months = Array.from(groups.keys()).sort().reverse();
+  if (!state.openMonthsInit) { state.openMonths.add(months[0]); state.openMonthsInit = true; }
+  var html = '';
+  months.forEach(function (month) {
+    var list = groups.get(month);
+    var open = state.openMonths.has(month);
+    html += '<details class="month-group"' + (open ? ' open' : '') + ' data-month="' + escapeHtml(month) + '">' +
+      '<summary><span class="month-name">' + escapeHtml(month) + '</span><span class="month-count">' + list.length + '</span></summary>' +
+      '<div class="meeting-list">';
+    for (var i = 0; i < list.length; i++) {
+      var mt = list[i];
+      var isActive = state.selectedMeeting === mt.id && !state.viewingDoc;
+      html += '<button type="button" class="meeting-item' + (isActive ? ' active' : '') + '" data-meeting="' + escapeHtml(mt.id) + '" title="' + escapeHtml(mt.path) + '">' +
+        '<span class="mi-date">' + escapeHtml(mt.shortLabel) + '</span>' +
+        '<span class="mi-badge ' + (mt.live ? 'live' : 'done') + '">' + (mt.live ? 'LIVE' : '종료') + '</span>' +
+        '</button>';
+    }
+    html += '</div></details>';
+  });
+  el.innerHTML = html;
+}
+
+function renderCommsPanel() {
+  var el = $('sideComms');
+  var box = state.commBox;
+  var items = (state.comms && state.comms[box]) || [];
+  var html = '<div class="comms-tabs" role="tablist" aria-label="통신함 선택">';
+  for (var i = 0; i < COMM_BOXES.length; i++) {
+    var b = COMM_BOXES[i];
+    html += '<button type="button" role="tab" aria-selected="' + (b.id === box ? 'true' : 'false') + '" class="comm-tab' + (b.id === box ? ' active' : '') + '" data-comm-tab="' + b.id + '">' + b.label + '</button>';
+  }
+  html += '</div>';
+  if (!items.length) {
+    html += '<div class="side-empty">이 통신함에는 아직 문서가 없습니다.<br><code>docs/comms/' + escapeHtml(box) + '/</code></div>';
+  } else {
+    html += '<div class="comm-list">';
+    for (var k = 0; k < items.length; k++) {
+      var it = items[k];
+      var p = parseCommItem(it);
+      var active = state.viewingDoc && state.viewingDoc.path === it.path;
+      html += '<button type="button" class="comm-item' + (active ? ' active' : '') + '" data-comm-item="' + escapeHtml(it.name) + '" data-box="' + escapeHtml(box) + '" title="' + escapeHtml(it.name) + '">' +
+        '<span class="ci-title">' + escapeHtml(p.slug) + '</span>' +
+        '<span class="ci-meta">' + escapeHtml((p.date ? p.date + ' · ' : '') + box) + '</span>' +
+        '</button>';
+    }
+    html += '</div>';
+  }
+  el.innerHTML = html;
+}
+
+function renderCommitsPanel() {
+  var el = $('sideCommits');
+  var list = state.commits || [];
+  if (!list.length) {
+    el.innerHTML = '<div class="side-empty">커밋 내역이 없습니다.</div>';
+    return;
+  }
+  var html = '<div class="commit-list">';
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i];
+    var inner = '<span class="ci-sha">' + escapeHtml(c.short) + '</span>' +
+      '<span class="ci-msg">' + escapeHtml(c.title || '(메시지 없음)') + '</span>' +
+      '<span class="ci-time">' + escapeHtml(formatCommitTime(c.date)) + '</span>';
+    if (c.url && !state.demo) {
+      html += '<a class="commit-item" href="' + escapeHtml(c.url) + '" target="_blank" rel="noopener noreferrer" data-commit>' + inner + '</a>';
+    } else {
+      html += '<div class="commit-item">' + inner + '</div>';
+    }
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function renderSidebar() {
+  var ids = ['sideMeetings', 'sideComms', 'sideCommits'];
+  var scrolls = {};
+  ids.forEach(function (id) { var e = $(id); scrolls[id] = e ? e.scrollTop : 0; });
+  renderMeetingsPanel();
+  renderCommsPanel();
+  renderCommitsPanel();
+  var tabs = document.querySelectorAll('.side-tab');
+  for (var i = 0; i < tabs.length; i++) {
+    var on = tabs[i].getAttribute('data-side') === state.sideTab;
+    tabs[i].classList.toggle('active', on);
+    tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  $('sideMeetings').hidden = state.sideTab !== 'meetings';
+  $('sideComms').hidden = state.sideTab !== 'comms';
+  $('sideCommits').hidden = state.sideTab !== 'commits';
+  var activeId = state.sideTab === 'meetings' ? 'sideMeetings' : (state.sideTab === 'comms' ? 'sideComms' : 'sideCommits');
+  if ($(activeId)) $(activeId).scrollTop = scrolls[activeId];
+}
+
+function attendanceChips(meeting) {
+  var att = computeAttendance(meeting);
+  return ATTEND.map(function (k) {
+    var sp = SPEAKERS[k];
+    var spoken = !!att[k];
+    var cls = spoken ? 'done' : (meeting.closed ? 'absent' : 'wait');
+    var txt = spoken ? '발언 완료' : (meeting.closed ? '발언 없음' : '대기 중');
+    return '<div class="att ' + cls + '" role="listitem" style="--sp:' + sp.color + '">' +
+      '<span class="att-avatar" aria-hidden="true">' + escapeHtml(sp.initial) + '</span>' +
+      '<span class="att-info"><span class="att-name">' + escapeHtml(sp.name) + '</span><span class="att-role">' + escapeHtml(sp.role) + '</span></span>' +
+      '<span class="att-state"><span class="att-dot" aria-hidden="true"></span>' + txt + '</span>' +
+      '</div>';
+  }).join('');
+}
+
+function renderMeetingHeader() {
+  var el = $('meetingHeader');
+  if (state.viewingDoc) {
+    var d = state.viewingDoc;
+    var dText = d.text || '';
+    var dTitle = extractDocTitle(dText) || d.name;
+    var src = (!state.demo && d.path) ? blobUrl(d.path) : '';
+    el.innerHTML = '<div class="mh-top">' +
+      '<div class="mh-title"><span class="mh-kicker">통신함 · ' + escapeHtml(d.box) + '</span><h2>' + escapeHtml(dTitle) + '</h2></div>' +
+      '<div class="mh-actions"><button type="button" class="btn small ghost" id="backToMeetingBtn">← 회의실로</button>' +
+      (src ? '<a class="mh-link" href="' + escapeHtml(src) + '" target="_blank" rel="noopener noreferrer">원문 GitHub에서 보기 ↗</a>' : '') +
+      '</div></div>';
+    return;
+  }
+  var meeting = getSelectedMeeting();
+  if (!meeting) {
+    el.innerHTML = '<div class="mh-top"><div class="mh-title"><span class="mh-kicker">회의실</span><h2>표시할 회의가 없습니다</h2></div></div>';
+    return;
+  }
+  var badge = '<span class="mi-badge ' + (meeting.live ? 'live' : 'done') + '">' + (meeting.live ? 'LIVE' : '종료') + '</span>';
+  var folder = state.demo ? '' : treeUrl(meeting.path);
+  el.innerHTML = '<div class="mh-top">' +
+    '<div class="mh-title"><span class="mh-kicker">회의실</span><h2>' + escapeHtml(meeting.label) + '</h2>' + badge +
+    (state.demo ? '<span class="demo-chip">가상 예시</span>' : '') + '</div>' +
+    '<div class="mh-actions">' + (folder ? '<a class="mh-link" href="' + escapeHtml(folder) + '" target="_blank" rel="noopener noreferrer">폴더 열기 ↗</a>' : '') + '</div>' +
+    '</div>' +
+    '<div class="attendance" role="list" aria-label="4인 참석 현황">' + attendanceChips(meeting) + '</div>';
+}
+
+function currentMessages() {
+  if (state.demo) {
+    return DEMO.messages.map(function (m) {
+      return {
+        path: DEMO.meeting.path + '/' + m.name, name: m.name,
+        speakerKey: m.speakerKey, kind: m.kind, text: m.text, error: null, isNew: false
+      };
+    });
+  }
+  var meeting = getSelectedMeeting();
+  if (!meeting) return [];
+  return orderMeetingFiles(meeting).map(function (f) {
+    var doc = state.meetingDocs.get(f.path) || { text: '', error: null };
+    return {
+      path: f.path, name: f.name, speakerKey: f.speakerKey, kind: f.kind,
+      text: doc.text, error: doc.error, isNew: state.newFiles.has(f.path)
+    };
+  });
+}
+
+function bubbleHtml(msg) {
+  var sp = getSpeaker(msg.speakerKey);
+  var isNew = !!msg.isNew;
+  var animating = false;
+  if (isNew && msg.path && !state.animatedNew.has(msg.path)) {
+    state.animatedNew.add(msg.path);
+    animating = true;
+  }
+  var srcUrl = (!state.demo && msg.path) ? blobUrl(msg.path) : '';
+  var body;
+  if (msg.error) body = '<div class="msg-error">⚠️ 파일을 불러오지 못했습니다.<br><span>' + escapeHtml(msg.error) + '</span></div>';
+  else if (!msg.text) body = '<p class="md-empty">(빈 문서)</p>';
+  else body = renderMarkdown(msg.text);
+  return '<article class="msg' + (isNew ? ' is-new' : '') + (animating ? ' is-animating' : '') + '" style="--sp:' + sp.color + '" data-kind="' + escapeHtml(msg.kind || 'file') + '" data-path="' + escapeHtml(msg.path || '') + '">' +
+    '<div class="msg-avatar" aria-hidden="true">' + escapeHtml(sp.initial) + '</div>' +
+    '<div class="msg-body">' +
+    '<header class="msg-head">' +
+    '<span class="msg-name">' + escapeHtml(sp.name) + '</span>' +
+    '<span class="msg-role">' + escapeHtml(sp.role) + '</span>' +
+    '<span class="msg-file">' + escapeHtml(msg.name || '') + '</span>' +
+    (isNew ? '<span class="new-badge">NEW</span>' : '') +
+    (srcUrl ? '<a class="msg-src" href="' + escapeHtml(srcUrl) + '" target="_blank" rel="noopener noreferrer">원문 GitHub에서 보기 ↗</a>' : '') +
+    '</header>' +
+    '<div class="msg-bubble md">' + body + '</div>' +
+    '</div></article>';
+}
+
+function loadingHtml(text) {
+  return '<div class="timeline-loading"><span class="spinner" aria-hidden="true"></span><span>' + escapeHtml(text || '불러오는 중…') + '</span></div>';
+}
+
+function docViewHtml() {
+  var d = state.viewingDoc;
+  if (!d) return '';
+  if (d.loading) return loadingHtml('문서를 불러오는 중…');
+  var text = d.text || '';
+  var sp = getSpeaker(d.speakerKey || inferSpeakerFromText(text, d.box));
+  var srcUrl = (!state.demo && d.path) ? blobUrl(d.path) : '';
+  var body = d.error
+    ? '<div class="msg-error">⚠️ 파일을 불러오지 못했습니다.<br><span>' + escapeHtml(d.error) + '</span></div>'
+    : (text ? renderMarkdown(text) : '<p class="md-empty">(빈 문서)</p>');
+  return '<div class="timeline-inner">' +
+    '<article class="msg" style="--sp:' + sp.color + '" data-kind="doc">' +
+    '<div class="msg-avatar" aria-hidden="true">' + escapeHtml(sp.initial) + '</div>' +
+    '<div class="msg-body">' +
+    '<header class="msg-head">' +
+    '<span class="msg-name">' + escapeHtml(sp.name) + '</span>' +
+    '<span class="msg-role">' + escapeHtml(sp.role) + '</span>' +
+    '<span class="msg-file">' + escapeHtml(d.box + '/' + d.name) + '</span>' +
+    (srcUrl ? '<a class="msg-src" href="' + escapeHtml(srcUrl) + '" target="_blank" rel="noopener noreferrer">원문 GitHub에서 보기 ↗</a>' : '') +
+    '</header>' +
+    '<div class="msg-bubble md">' + body + '</div>' +
+    '</div></article></div>';
+}
+
+function renderTimeline(opts) {
+  opts = opts || {};
+  var tl = $('timeline');
+  if (!tl) return;
+  var main = $('mainScroll');
+  var prevScroll = main ? main.scrollTop : 0;
+  var scrollEl = null;
+
+  if (state.viewingDoc) {
+    tl.innerHTML = docViewHtml();
+  } else if (!state.demo && (((state.loadingMeeting || state.loading) && !state.meetingDocs.size) || (!state.lastRefresh && (state.loading || state.loadingMeeting)))) {
+    tl.innerHTML = loadingHtml('회의실을 불러오는 중…');
+  } else {
+    var msgs = currentMessages();
+    if (!msgs.length) {
+      var emptyTxt;
+      if (!state.selectedMeeting) emptyTxt = '왼쪽에서 회의실을 선택해 주세요.';
+      else if (state.demo) emptyTxt = '이 회의실에는 아직 문서가 없습니다.';
+      else emptyTxt = '이 회의실에는 아직 올라온 문서가 없습니다.<br><code>agenda.md</code>가 올라오면 자동으로 표시됩니다.';
+      tl.innerHTML = '<div class="timeline-empty"><div class="te-emoji" aria-hidden="true">🗂️</div><p>' + emptyTxt + '</p></div>';
+    } else {
+      var parts = [];
+      for (var i = 0; i < msgs.length; i++) parts.push(bubbleHtml(msgs[i]));
+      tl.innerHTML = '<div class="timeline-inner">' + parts.join('') + '</div><div class="timeline-end">— 문서 ' + msgs.length + '개 · 끝 —</div>';
+      scrollEl = tl.querySelector('.msg.is-animating');
+    }
+  }
+  if (scrollEl && scrollEl.scrollIntoView) {
+    try { scrollEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { scrollEl.scrollIntoView(); }
+  } else if (opts.scrollMode === 'top') {
+    if (main) main.scrollTop = 0;
+  } else if (opts.scrollMode === 'keep') {
+    if (main) main.scrollTop = prevScroll;
+  } else if (opts.scrollMode === 'bottom') {
+    if (main) main.scrollTop = main.scrollHeight;
+  }
+}
+
+function renderAll(opts) {
+  renderTopbar();
+  renderErrorBar();
+  renderDemoBar();
+  renderSidebar();
+  renderMeetingHeader();
+  renderTimeline(opts || {});
+}
+
+/* ============================================================
+   9. 화면 전환 · 세션 시작/종료
+   ============================================================ */
+function showView() {
+  var appMode = state.view === 'app';
+  $('connectView').hidden = appMode;
+  $('appView').hidden = !appMode;
+  document.body.classList.toggle('in-app', appMode);
+  if (!appMode) {
+    closeDrawer();
+    closeAdhocModal(false);
+  } else {
+    renderTopbar();
+  }
+}
+
+function showConnectError(msg) {
+  var el = $('connectError');
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+}
+function hideConnectError() {
+  var el = $('connectError');
+  if (!el) return;
+  el.hidden = true;
+  el.textContent = '';
+}
+function setConnectBusy(b) {
+  var btn = $('connectBtn');
+  if (!btn) return;
+  btn.disabled = !!b;
+  btn.textContent = b ? '연결 확인 중…' : '연결하기';
+}
+
+function prefillConnectForm() {
+  var repoEl = $('repoInput');
+  if (repoEl) repoEl.value = state.repo || DEFAULT_REPO;
+  var rem = $('rememberInput');
+  if (rem) rem.checked = state.remember !== false;
+}
+
+function returnToConnect(message) {
+  stopAuto();
+  if (state.controller) {
+    try { state.controller.abort(); } catch (e) { /* ignore */ }
+    state.controller = null;
+  }
+  state.loading = false;
+  state.loadingMeeting = false;
+  state.view = 'connect';
+  state.lastError = null;
+  showView();
+  prefillConnectForm();
+  if (message) showConnectError(message);
+  else hideConnectError();
+}
+
+async function startSession() {
+  state.demo = false;
+  state.view = 'app';
+  state.viewingDoc = null;
+  state.loadingMeeting = true;
+  state.loading = true;
+  showView();
+  renderAll({ scrollMode: 'top' });
+  var ok = await refresh({ scrollMode: 'top' });
+  if (!ok && !state.lastRefresh) {
+    var msg = describeLoginError(state.lastError);
+    returnToConnect(msg);
+    return;
+  }
+  startAuto();
+  renderTopbar();
+}
+
+async function onConnectSubmit(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (state.connecting) return;
+  hideConnectError();
+  var token = $('tokenInput').value.trim();
+  var repo = normalizeRepo($('repoInput').value);
+  var remember = !!$('rememberInput').checked;
+  if (!token) { showConnectError('GitHub 토큰을 입력해 주세요.'); $('tokenInput').focus(); return; }
+  if (!repo) { showConnectError('저장소는 owner/repo 형식(예: dizziness0/team-sync)으로 입력해 주세요.'); $('repoInput').focus(); return; }
+  state.connecting = true;
+  setConnectBusy(true);
+  var prevRepo = state.repo;
+  state.token = token;
+  state.repo = repo;
+  resetSessionData();
+  state.repo = repo;
+  try {
+    await fetchIndex(undefined);
+    state.remember = remember;
+    persistSettings(token, repo, remember);
+    state.connecting = false;
+    setConnectBusy(false);
+    state.view = 'app';
+    state.viewingDoc = null;
+    state.loadingMeeting = true;
+    showView();
+    renderAll({ scrollMode: 'top' });
+    var ok = await refresh({ scrollMode: 'top' });
+    if (!ok && !state.lastRefresh) {
+      returnToConnect(describeLoginError(state.lastError));
+      return;
+    }
+    startAuto();
+  } catch (err) {
+    state.repo = prevRepo;
+    state.token = getStoredToken() || null;
+    state.connecting = false;
+    setConnectBusy(false);
+    showConnectError(describeLoginError(err));
+  }
+}
+
+function disconnect() {
+  stopAuto();
+  if (state.controller) {
+    try { state.controller.abort(); } catch (e) { /* ignore */ }
+    state.controller = null;
+  }
+  clearStoredToken();
+  state.token = null;
+  state.repo = normalizeRepo($('repoInput') ? $('repoInput').value : state.repo) || state.repo || DEFAULT_REPO;
+  resetSessionData();
+  state.view = 'connect';
+  state.demo = false;
+  showView();
+  prefillConnectForm();
+  hideConnectError();
+  var ti = $('tokenInput');
+  if (ti) ti.value = '';
+  showToast('저장된 토큰을 삭제하고 연결을 해제했습니다.', 3000);
+}
+
+function startDemo() {
+  stopAuto();
+  if (state.controller) {
+    try { state.controller.abort(); } catch (e) { /* ignore */ }
+    state.controller = null;
+  }
+  resetSessionData();
+  state.demo = true;
+  state.view = 'app';
+  state.selectedMeeting = DEMO.meeting.id;
+  state.comms = DEMO.comms;
+  state.commits = DEMO.commits;
+  state.sideTab = 'meetings';
+  state.commBox = 'to-pickle';
+  state.lastRefresh = new Date();
+  state.lastError = null;
+  state.loading = false;
+  state.loadingMeeting = false;
+  showView();
+  renderAll({ scrollMode: 'top' });
+  hideConnectError();
+}
+
+function exitDemo() {
+  stopAuto();
+  state.demo = false;
+  state.viewingDoc = null;
+  resetSessionData();
+  var token = getStoredToken();
+  if (token) {
+    state.token = token;
+    var ti = $('tokenInput');
+    if (ti) ti.value = token;
+    startSession();
+  } else {
+    state.token = null;
+    state.view = 'connect';
+    showView();
+    prefillConnectForm();
+    hideConnectError();
+  }
+}
+
+/* ============================================================
+   10. 회의실/통신함 선택 · 테마 · 서랍
+   ============================================================ */
+function selectMeeting(id) {
+  if (state.demo) { closeDrawer(); return; }
+  var exists = false;
+  for (var i = 0; i < state.meetings.length; i++) { if (state.meetings[i].id === id) { exists = true; break; } }
+  if (!exists) return;
+  if (state.selectedMeeting !== id) clearNewFiles();
+  state.selectedMeeting = id;
+  state.viewingDoc = null;
+  state.meetingDocs = new Map();
+  state.loadingMeeting = true;
+  closeDrawer();
+  renderSidebar();
+  renderMeetingHeader();
+  renderTimeline({ scrollMode: 'top' });
+  refresh({ scrollMode: 'top' });
+}
+
+function openComm(box, name) {
+  var list = (state.comms && state.comms[box]) || [];
+  var item = null;
+  for (var i = 0; i < list.length; i++) { if (list[i].name === name) { item = list[i]; break; } }
+  if (!item) return;
+  closeDrawer();
+  if (state.demo) {
+    var doc = DEMO.docs[item.path];
+    state.viewingDoc = {
+      box: box, name: name, path: item.path, sha: 'demo',
+      text: doc ? doc.text : '', error: doc ? null : '데모 문서를 찾을 수 없습니다.',
+      loading: false
+    };
+    renderAll({ scrollMode: 'top' });
+    return;
+  }
+  state.viewingDoc = { box: box, name: name, path: item.path, sha: item.sha, text: null, error: null, loading: true };
+  renderSidebar();
+  renderMeetingHeader();
+  renderTimeline({ scrollMode: 'top' });
+  fetchFileText(item.path, item.sha).then(function (text) {
+    if (!state.viewingDoc || state.viewingDoc.path !== item.path) return;
+    state.viewingDoc.text = text;
+    state.viewingDoc.loading = false;
+    state.viewingDoc.error = null;
+    renderMeetingHeader();
+    renderTimeline({ scrollMode: 'keep' });
+  }).catch(function (err) {
+    if (!state.viewingDoc || state.viewingDoc.path !== item.path) return;
+    state.viewingDoc.loading = false;
+    state.viewingDoc.error = describeApiError(err);
+    renderTimeline({ scrollMode: 'keep' });
+  });
+}
+
+function toggleAuto() {
+  if (state.demo) return;
+  state.auto = !state.auto;
+  writeLS(LS.auto, state.auto ? '1' : '0');
+  if (state.auto) {
+    state.holdUntil = 0;
+    startAuto();
+    renderTopbar();
+    refresh({ manual: true });
+  } else {
+    stopAuto();
+    renderTopbar();
+  }
+}
+
+function applyTheme(t) {
+  var theme = t === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  var buttons = document.querySelectorAll('[data-theme-toggle]');
+  var label = theme === 'light' ? '다크 모드로 전환' : '라이트 모드로 전환';
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].title = label;
+    buttons[i].setAttribute('aria-label', label);
+    buttons[i].textContent = theme === 'light' ? '🌙' : '☀️';
+  }
+  writeLS(LS.theme, theme);
+}
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  applyTheme(cur === 'light' ? 'dark' : 'light');
+}
+
+function openDrawer() {
+  state.drawerOpen = true;
+  var sb = $('sidebar');
+  if (sb) sb.classList.add('open');
+  var bd = $('drawerBackdrop');
+  if (bd) bd.hidden = false;
+  var btn = $('drawerBtn');
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+}
+function closeDrawer() {
+  state.drawerOpen = false;
+  var sb = $('sidebar');
+  if (sb) sb.classList.remove('open');
+  var bd = $('drawerBackdrop');
+  if (bd) bd.hidden = true;
+  var btn = $('drawerBtn');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function setBusy(b) {
+  var btn = $('refreshBtn');
+  if (btn) btn.classList.toggle('spinning', !!b);
+}
+
+function toggleTokenVisibility() {
+  var input = $('tokenInput');
+  var btn = $('toggleTokenBtn');
+  if (!input || !btn) return;
+  var show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.textContent = show ? '숨기기' : '보기';
+  btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+  btn.setAttribute('aria-label', show ? '토큰 숨기기' : '토큰 보기');
+}
+
+/* ============================================================
+   11. 불시 회의 소집 (adhoc meeting call)
+   ============================================================ */
+var toastTimer = null;
+function showToast(text, ms) {
+  var el = $('toast');
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    el.hidden = true;
+    toastTimer = null;
+  }, ms || 3600);
+}
+
+function openAdhocModal() {
+  if (state.view !== 'app') return;
+  var form = $('adhocForm');
+  if (form) form.reset();
+  $('adhocError').hidden = true;
+  $('adhocPreview').hidden = true;
+  $('adhocPreview').innerHTML = '';
+  $('adhocModal').hidden = false;
+  document.documentElement.classList.add('modal-open');
+  setTimeout(function () {
+    var t = $('adhocBodyInput');
+    if (t) t.focus();
+  }, 40);
+}
+function closeAdhocModal(reset) {
+  var m = $('adhocModal');
+  if (!m || m.hidden) return;
+  m.hidden = true;
+  document.documentElement.classList.remove('modal-open');
+  if (reset) {
+    var form = $('adhocForm');
+    if (form) form.reset();
+    $('adhocError').hidden = true;
+    $('adhocPreview').hidden = true;
+    $('adhocPreview').innerHTML = '';
+    var btn = $('adhocSubmitBtn');
+    if (btn) { btn.disabled = false; btn.textContent = '회의 소집 안건 올리기'; }
+  }
+}
+function showAdhocError(mainMsg, detail) {
+  var el = $('adhocError');
+  el.innerHTML = escapeHtml(mainMsg) + (detail ? '<small>' + escapeHtml(detail) + '</small>' : '');
+  el.hidden = false;
+}
+function hideAdhocError() {
+  var el = $('adhocError');
+  el.hidden = true;
+  el.innerHTML = '';
+}
+
+function buildAdhocTitle(rawTitle, body) {
+  var t = String(rawTitle || '').replace(/[\r\n]+/g, ' ').trim();
+  if (!t) {
+    var lines = String(body || '').replace(/\r\n?/g, '\n').split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var cleaned = lines[i].replace(/^[#>\-*+\s]+/, '').replace(/[*_`~]/g, '').trim();
+      if (cleaned) { t = cleaned; break; }
+    }
+  }
+  t = t.replace(/\s+/g, ' ').trim();
+  if (t.length > 60) t = t.slice(0, 60).trim() + '…';
+  return t || '긴급 안건';
+}
+
+function buildAdhocMarkdown(title, body, targets, stamp) {
+  var targetStr = targets.length ? targets.join(', ') : '버틀러 단독 (호출 대상 없음)';
+  return [
+    '# [ADHOC-CALL] ' + title,
+    '- 보낸이: 조승준 (team-room 웹 뷰어)',
+    '- 받는이: 버틀러 (피클 · 회의장)',
+    '- 시각: ' + stamp.human,
+    '- 호출 대상: ' + targetStr,
+    '',
+    '## 안건',
+    String(body).replace(/\r\n?/g, '\n').trim(),
+    ''
+  ].join('\n');
+}
+
+function selectedAdhocTargets() {
+  var out = [];
+  for (var i = 0; i < ADHOC_TARGETS.length; i++) {
+    var t = ADHOC_TARGETS[i];
+    var cb = document.querySelector('#adhocForm input[data-target="' + t.id + '"]');
+    if (cb && cb.checked) out.push(t.label);
+  }
+  return out;
+}
+
+function describeAdhocError(err) {
+  if (isApiError(err)) {
+    if (err.status === 403 && !(err.info && err.info.remaining === 0)) {
+      return { msg: '현재 토큰은 읽기 전용입니다. 불시 회의 소집을 쓰려면 토큰 권한을 Contents: Read and write로 바꿔 주세요.', detail: 'GitHub 응답: 403 ' + (err.message || '') };
+    }
+    if (err.status === 404) {
+      return { msg: '현재 토큰은 읽기 전용입니다. 불시 회의 소집을 쓰려면 토큰 권한을 Contents: Read and write로 바꿔 주세요.', detail: 'GitHub 응답: 404 ' + (err.message || '') };
+    }
+    if (err.status === 409 || err.status === 422) {
+      return { msg: '같은 이름의 파일이 이미 있거나 요청이 거부되었습니다(409/422). 잠시 후 다시 시도해 주세요.', detail: 'GitHub 응답: ' + err.status + ' ' + (err.message || '') };
+    }
+    return { msg: describeApiError(err), detail: '' };
+  }
+  return { msg: '안건을 올리지 못했습니다. 잠시 후 다시 시도해 주세요.', detail: '' };
+}
+
+async function submitAdhoc() {
+  var titleEl = $('adhocTitleInput');
+  var bodyEl = $('adhocBodyInput');
+  var rawBody = bodyEl ? bodyEl.value : '';
+  if (!rawBody.trim()) {
+    showAdhocError('안건 내용을 입력해 주세요.');
+    if (bodyEl) bodyEl.focus();
+    return;
+  }
+  hideAdhocError();
+  var targets = selectedAdhocTargets();
+  var title = buildAdhocTitle(titleEl ? titleEl.value : '', rawBody);
+  var stamp = kstStamp(new Date());
+  var fileName = stamp.file + '-adhoc-meeting.md';
+  var path = 'docs/comms/to-pickle/' + fileName;
+  var body = buildAdhocMarkdown(title, rawBody, targets, stamp);
+  var commitMessage = 'adhoc: 승준 님 불시 회의 소집 — ' + title;
+
+  if (state.demo) {
+    var preview = $('adhocPreview');
+    preview.innerHTML = '<div class="preview-head">🧪 데모 모드: 실제 연결 시 이런 파일이 team-sync에 올라갑니다</div>' +
+      '<div class="preview-meta">파일: <code>' + escapeHtml(path) + '</code></div>' +
+      '<div class="preview-meta">커밋 메시지: <code>' + escapeHtml(commitMessage) + '</code></div>' +
+      '<pre class="preview-body">' + escapeHtml(body) + '</pre>';
+    preview.hidden = false;
+    showToast('데모 모드: 실제 연결 시 이런 파일이 team-sync에 올라갑니다');
+    return;
+  }
+
+  var btn = $('adhocSubmitBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '올리는 중…'; }
+  try {
+    var url = 'https://api.github.com/repos/' + state.repo + '/contents/' + encodePath(path);
+    var payload = {
+      message: commitMessage,
+      content: encodeBase64Utf8(body),
+      branch: BRANCH
+    };
+    await ghFetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    closeAdhocModal(true);
+    showToast('소집 안건이 올라갔어요! 버틀러가 곧(최대 5분 내) 회의를 소집해 이 화면에 띄웁니다.', 7000);
+    state.commBox = 'to-pickle';
+    if (state.etags) {
+      // 커밋 피드·트리가 새 커밋을 즉시 반영하도록 관련 ETag 캐시만 비웁니다.
+      state.etags.forEach(function (val, key) {
+        if (key.indexOf('/git/trees/') !== -1 || key.indexOf('/commits') !== -1) state.etags.delete(key);
+      });
+    }
+    refresh({ manual: true, scrollMode: 'keep' });
+  } catch (err) {
+    var info = describeAdhocError(err);
+    showAdhocError(info.msg, info.detail);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '회의 소집 안건 올리기'; }
+  }
+}
+
+/* ============================================================
+   12. 이벤트 바인딩 · 초기화
+   ============================================================ */
+function onSideMeetingClick(e) {
+  var btn = e.target.closest ? e.target.closest('.meeting-item') : null;
+  if (!btn) return;
+  var id = btn.getAttribute('data-meeting');
+  if (state.demo) { closeDrawer(); return; }
+  selectMeeting(id);
+}
+function onMonthToggle(e) {
+  var d = e.target;
+  if (d && d.classList && d.classList.contains('month-group')) {
+    var name = d.getAttribute('data-month');
+    if (name) {
+      if (d.open) state.openMonths.add(name);
+      else state.openMonths.delete(name);
+    }
+  }
+}
+function onSideCommsClick(e) {
+  var tab = e.target.closest ? e.target.closest('[data-comm-tab]') : null;
+  if (tab) {
+    state.commBox = tab.getAttribute('data-comm-tab');
+    renderCommsPanel();
+    return;
+  }
+  var item = e.target.closest ? e.target.closest('[data-comm-item]') : null;
+  if (item) {
+    openComm(item.getAttribute('data-box') || state.commBox, item.getAttribute('data-comm-item'));
+  }
+}
+function onErrorBarClick(e) {
+  var b = e.target.closest ? e.target.closest('[data-err-action]') : null;
+  if (!b) return;
+  var act = b.getAttribute('data-err-action');
+  if (act === 'retry') {
+    refresh({ manual: true });
+  } else if (act === 'reauth') {
+    returnToConnect(state.lastError ? describeApiError(state.lastError) : '');
+  }
+}
+
+function bindEvents() {
+  $('connectForm').addEventListener('submit', onConnectSubmit);
+  $('demoBtn').addEventListener('click', startDemo);
+  $('toggleTokenBtn').addEventListener('click', toggleTokenVisibility);
+
+  var themeBtns = document.querySelectorAll('[data-theme-toggle]');
+  for (var i = 0; i < themeBtns.length; i++) themeBtns[i].addEventListener('click', toggleTheme);
+
+  $('autoBtn').addEventListener('click', toggleAuto);
+  $('refreshBtn').addEventListener('click', function () { refresh({ manual: true }); });
+  $('disconnectBtn').addEventListener('click', function () { if (!state.demo) disconnect(); });
+  $('exitDemoBtn').addEventListener('click', exitDemo);
+  $('drawerBtn').addEventListener('click', function () { if (state.drawerOpen) closeDrawer(); else openDrawer(); });
+  $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+  var sideTabs = document.querySelectorAll('.side-tab');
+  for (var s = 0; s < sideTabs.length; s++) {
+    (function (btn) {
+      btn.addEventListener('click', function () {
+        state.sideTab = btn.getAttribute('data-side');
+        renderSidebar();
+      });
+    })(sideTabs[s]);
+  }
+  $('sideMeetings').addEventListener('click', onSideMeetingClick);
+  $('sideMeetings').addEventListener('toggle', onMonthToggle, true);
+  $('sideComms').addEventListener('click', onSideCommsClick);
+  $('sideCommits').addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-commit]')) closeDrawer();
+  });
+
+  $('meetingHeader').addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('#backToMeetingBtn')) {
+      state.viewingDoc = null;
+      renderAll({ scrollMode: 'keep' });
+    }
+  });
+  $('errorBar').addEventListener('click', onErrorBarClick);
+
+  $('adhocFab').addEventListener('click', openAdhocModal);
+  $('adhocCloseBtn').addEventListener('click', function () { closeAdhocModal(true); });
+  $('adhocCancelBtn').addEventListener('click', function () { closeAdhocModal(true); });
+  $('adhocForm').addEventListener('submit', function (e) { e.preventDefault(); submitAdhoc(); });
+  $('adhocModal').addEventListener('click', function (e) {
+    if (e.target === $('adhocModal')) closeAdhocModal(true);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (!$('adhocModal').hidden) { closeAdhocModal(true); return; }
+      if (state.drawerOpen) closeDrawer();
+    }
+  });
+}
+
+function init() {
+  applyTheme(readLS(LS.theme) === 'light' ? 'light' : 'dark');
+  bindEvents();
+
+  var storedRemember = readLS(LS.remember);
+  state.remember = storedRemember === null ? true : storedRemember === '1';
+  state.repo = normalizeRepo(readLS(LS.repo)) || DEFAULT_REPO;
+  var autoStored = readLS(LS.auto);
+  state.auto = autoStored === null ? true : autoStored === '1';
+  prefillConnectForm();
+
+  var token = getStoredToken();
+  if (token) {
+    state.token = token;
+    var ti = $('tokenInput');
+    if (ti) ti.value = token;
+    startSession();
+  } else {
+    state.view = 'connect';
+    showView();
+  }
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+}
+</script>
+</body>
+</html>
