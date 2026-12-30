@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-labelledby="svgTitle svgDesc">
+  <title id="svgTitle">team-room — 서버 없이 비공개 GitHub 저장소를 실시간 중계하는 AI 회의실 뷰어 아키텍처</title>
+  <desc id="svgDesc">공개 GitHub Pages에는 빈 단일 HTML 뷰어만 배포되고, 사용자의 Fine-grained PAT를 담은 브라우저가 api.github.com으로 직접 비공개 team-sync 저장소를 읽고 docs/comms/to-pickle/에 불시 회의 안건을 쓴다. 커밋 추적기가 새 안건을 감지해 회의장이 회의를 소집한다.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#060b17"/>
+      <stop offset="1" stop-color="#0b1428"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#94a3b8" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
+    </marker>
+    <style>
+      .sans { font-family: Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; }
+      .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .t-title { font-size: 34px; font-weight: 800; fill: #f8fafc; letter-spacing: -0.4px; }
+      .t-sub { font-size: 16.5px; fill: #94a3b8; }
+      .p-title { font-size: 19px; font-weight: 700; fill: #f8fafc; }
+      .p-sub { font-size: 12.5px; fill: #94a3b8; }
+      .lbl { font-size: 11.5px; font-weight: 700; }
+      .val { font-size: 12.5px; fill: #e2e8f0; }
+      .small { font-size: 11.5px; fill: #94a3b8; }
+      .mono-s { font-size: 12px; fill: #e2e8f0; }
+      .mono-xs { font-size: 11.5px; fill: #cbd5e1; }
+      .chip { font-size: 11.5px; font-weight: 700; }
+      .stat-num { font-size: 21px; font-weight: 800; }
+      .stat-cap { font-size: 11.5px; fill: #94a3b8; }
+      .alabel { font-size: 12px; fill: #cbd5e1; }
+      .panel { fill: #0e1830; stroke: #26385a; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)"/>
+
+  <!-- header -->
+  <rect x="52" y="42" width="48" height="5" rx="2.5" fill="#60a5fa"/>
+  <text x="52" y="88" class="sans t-title">team-room — 서버 없이 비공개 GitHub 협업 저장소를 실시간 중계하는 AI 회의실 뷰어</text>
+  <text x="52" y="122" class="sans t-sub">Zero-Leak Serverless — 공개 GitHub Pages에는 빈 뷰어 한 장, 원본 데이터와 토큰은 브라우저 ↔ GitHub API 사이에만</text>
+
+  <!-- ===== Panel 1: Browser ===== -->
+  <rect x="50" y="158" width="380" height="344" rx="18" class="panel"/>
+  <rect x="50" y="158" width="380" height="5" rx="2.5" fill="#60a5fa" opacity="0.9"/>
+  <circle cx="74" cy="188" r="5" fill="#60a5fa"/>
+  <text x="88" y="195" class="sans p-title">브라우저 (폰 · PC)</text>
+  <text x="74" y="222" class="sans p-sub">team-room 단일 HTML 뷰어 · 외부 의존 0 (CDN·폰트·분석 없음)</text>
+
+  <text x="74" y="252" class="sans lbl" fill="#7dd3fc">토큰 보관 — 이 브라우저에만</text>
+  <text x="74" y="269" class="sans val">localStorage(기억) / sessionStorage(탭 닫으면 삭제)</text>
+
+  <text x="74" y="296" class="sans lbl" fill="#7dd3fc">CSP — connect-src https://api.github.com</text>
+  <text x="74" y="313" class="sans val">그 외 모든 외부 전송 차단 · referrer no-referrer · noindex</text>
+
+  <text x="74" y="340" class="sans lbl" fill="#7dd3fc">렌더링 — escape-first 자체 마크다운</text>
+  <text x="74" y="357" class="sans val">javascript: URL 차단 · 링크 rel=noopener noreferrer nofollow</text>
+
+  <text x="74" y="384" class="sans lbl" fill="#7dd3fc">갱신 — 15초 자동 폴링 · ETag 304</text>
+  <text x="74" y="401" class="sans val">If-None-Match 캐시 · X-RateLimit 잔여 표시 · 403 한도 시 대기</text>
+
+  <rect x="74" y="416" width="160" height="28" rx="14" fill="#34d399" fill-opacity="0.12" stroke="#34d399" stroke-width="0.9"/>
+  <text x="154" y="434" text-anchor="middle" class="sans chip" fill="#6ee7b7">Read-only · 구경 전용</text>
+  <rect x="242" y="416" width="166" height="28" rx="14" fill="#f472b6" fill-opacity="0.12" stroke="#f472b6" stroke-width="0.9"/>
+  <text x="325" y="434" text-anchor="middle" class="sans chip" fill="#f9a8d4">Read+write · +불시 소집</text>
+
+  <text x="74" y="468" class="sans small">실시간 ⇄ 데모 미리보기(전부 가상 예시) · 연결 해제 시 토큰 삭제</text>
+
+  <!-- ===== Panel 1b: Public Pages ===== -->
+  <rect x="50" y="544" width="380" height="246" rx="18" class="panel"/>
+  <rect x="50" y="544" width="380" height="5" rx="2.5" fill="#34d399" opacity="0.9"/>
+  <circle cx="74" cy="574" r="5" fill="#34d399"/>
+  <text x="88" y="581" class="sans p-title">공개 GitHub Pages (Public)</text>
+  <text x="74" y="604" class="mono" font-size="12" fill="#34d399">dizziness0.github.io/team-room/index.html</text>
+
+  <text x="74" y="634" class="sans val">• 단일 HTML 1장 — 3,602줄 · 142 KB · 외부 의존 0</text>
+  <text x="74" y="657" class="sans val">• team-sync 원본 데이터 0건 · 토큰 0건 (가상 데모만)</text>
+  <text x="74" y="680" class="sans val">• Jekyll이 정적 파일 그대로 서빙 (front matter 없음)</text>
+  <text x="74" y="703" class="sans val">• Pages build success · 서빙 HTML 해시 로컬과 동일</text>
+  <text x="74" y="726" class="sans val">• 라이브 HTTP 200 · 공개 소스 민감정보 grep 0건</text>
+  <text x="74" y="758" class="sans small">누가 열어도 보이는 것은 빈 UI뿐 — 데이터는 토큰 넣은 브라우저에서만</text>
+
+  <!-- ===== Panel 2: GitHub API ===== -->
+  <rect x="540" y="158" width="500" height="632" rx="18" class="panel"/>
+  <rect x="540" y="158" width="500" height="5" rx="2.5" fill="#a78bfa" opacity="0.9"/>
+  <circle cx="564" cy="188" r="5" fill="#a78bfa"/>
+  <text x="578" y="195" class="sans p-title">GitHub API — api.github.com</text>
+  <text x="564" y="221" class="sans p-sub">유일한 외부 호출 대상 · repo = dizziness0/team-sync · branch = main</text>
+
+  <text x="564" y="258" class="sans lbl" font-size="13" fill="#c7d2fe">읽기 — Contents: Read-only 이상</text>
+
+  <rect x="564" y="270" width="42" height="20" rx="6" fill="#34d399" fill-opacity="0.15" stroke="#34d399" stroke-width="0.9"/>
+  <text x="585" y="284" text-anchor="middle" class="mono" font-size="10.5" fill="#6ee7b7">GET</text>
+  <text x="614" y="285" class="mono mono-s">/repos/{repo}/git/trees/main?recursive=1</text>
+  <text x="614" y="302" class="sans small">회의 슬롯 · 통신함 · 상태 파일 목록 (recursive 트리 1회)</text>
+
+  <rect x="564" y="314" width="42" height="20" rx="6" fill="#34d399" fill-opacity="0.15" stroke="#34d399" stroke-width="0.9"/>
+  <text x="585" y="328" text-anchor="middle" class="mono" font-size="10.5" fill="#6ee7b7">GET</text>
+  <text x="614" y="329" class="mono mono-s">/repos/{repo}/contents/{path}?ref=main</text>
+  <text x="614" y="346" class="sans small">문서 원문 (Accept: application/vnd.github.raw+json) · ETag 304 캐시</text>
+
+  <rect x="564" y="358" width="42" height="20" rx="6" fill="#34d399" fill-opacity="0.15" stroke="#34d399" stroke-width="0.9"/>
+  <text x="585" y="372" text-anchor="middle" class="mono" font-size="10.5" fill="#6ee7b7">GET</text>
+  <text x="614" y="373" class="mono mono-s">/repos/{repo}/commits?per_page=15&amp;sha=main</text>
+  <text x="614" y="390" class="sans small">최근 커밋 15건 — 커밋 피드와 NEW 도착 판정</text>
+
+  <line x1="564" y1="410" x2="1016" y2="410" stroke="#1e2c47" stroke-width="1"/>
+
+  <text x="564" y="436" class="sans lbl" font-size="13" fill="#f9a8d4">쓰기 — Contents: Read and write (불시 회의 소집)</text>
+
+  <rect x="564" y="448" width="42" height="20" rx="6" fill="#f472b6" fill-opacity="0.15" stroke="#f472b6" stroke-width="0.9"/>
+  <text x="585" y="462" text-anchor="middle" class="mono" font-size="10.5" fill="#f9a8d4">PUT</text>
+  <text x="614" y="463" class="mono mono-s">/repos/{repo}/contents/docs/comms/to-pickle/</text>
+  <text x="614" y="480" class="mono mono-s">{YYYYMMDD-HHMMSS}-adhoc-meeting.md</text>
+  <text x="614" y="498" class="sans small">UTF-8 Base64 · branch main · 커밋 메시지 adhoc: 불시 회의 소집 — {제목}</text>
+  <text x="614" y="515" class="sans small">본문 # [ADHOC-CALL] {제목} · 보낸이·받는이·시각(KST)·호출 대상·## 안건</text>
+  <text x="614" y="532" class="sans small">호출 대상: 서번트 · 발렛 · 치프 메이드 (선택, 없으면 버틀러 단독)</text>
+
+  <line x1="564" y1="552" x2="1016" y2="552" stroke="#1e2c47" stroke-width="1"/>
+
+  <text x="564" y="578" class="sans lbl" font-size="13" fill="#c7d2fe">공통 — 헤더 · 캐시 · 레이트리밋</text>
+  <text x="564" y="602" class="mono mono-xs">Authorization: Bearer &lt;PAT&gt; · X-GitHub-Api-Version: 2022-11-28</text>
+  <text x="564" y="625" class="sans val" font-size="12">If-None-Match: &lt;ETag&gt; → 304면 요청 한도 차감 없이 캐시 재사용</text>
+  <text x="564" y="648" class="sans val" font-size="12">X-RateLimit-Remaining / Limit / Reset → 팝오버 “API 잔여 4,321 / 5,000”</text>
+  <text x="564" y="671" class="sans val" font-size="12">403 + remaining 0 → reset 시각 + 2초까지 자동 대기 후 재개</text>
+
+  <rect x="564" y="694" width="452" height="76" rx="12" fill="#0a1426" stroke="#24344f" stroke-width="1"/>
+  <text x="580" y="716" class="sans lbl" fill="#a78bfa">권한 두 단계 — 토큰 하나로 구경만, 또는 구경 + 소집</text>
+  <text x="580" y="737" class="sans small" fill="#cbd5e1">Read-only → 실시간 구경 (GET만) · 쓰기 시도 시 403 안내</text>
+  <text x="580" y="756" class="sans small" fill="#cbd5e1">Read and write → 구경 + 하단 입력바로 불시 회의 안건 PUT</text>
+
+  <!-- ===== Panel 3: private repo ===== -->
+  <rect x="1150" y="158" width="400" height="344" rx="18" class="panel"/>
+  <rect x="1150" y="158" width="400" height="5" rx="2.5" fill="#fbbf24" opacity="0.9"/>
+  <circle cx="1174" cy="188" r="5" fill="#fbbf24"/>
+  <text x="1188" y="195" class="sans p-title">비공개 저장소 — team-sync</text>
+  <text x="1174" y="221" class="sans p-sub">원본은 여기에만 · GitHub 비공개 저장소 (public Pages와 분리)</text>
+
+  <rect x="1174" y="238" width="352" height="140" rx="12" fill="#0a1426" stroke="#24344f" stroke-width="1"/>
+  <text x="1188" y="260" class="mono mono-xs" fill="#fbbf24">meetings/2026-12/20261230-2100/</text>
+  <text x="1188" y="279" class="mono mono-xs">  agenda.md · turn-02-servant.md · minutes.md</text>
+  <text x="1188" y="301" class="mono mono-xs" fill="#f472b6">docs/comms/to-pickle/  ← 불시 안건 도착</text>
+  <text x="1188" y="320" class="mono mono-xs">docs/comms/to-{dots,valet,maid}/</text>
+  <text x="1188" y="339" class="mono mono-xs">status/ · tasks/ · logs/ · agents/registry.json</text>
+  <text x="1188" y="361" class="mono mono-xs" fill="#94a3b8">commits — 발언·문서 하나가 1커밋</text>
+
+  <text x="1174" y="404" class="sans val" font-size="12">• 읽기 순서: agenda.md → turn-02 → … → minutes.md</text>
+  <text x="1174" y="426" class="sans val" font-size="12">• minutes.md 있으면 “마감 완료”, 없으면 “LIVE 진행 중”</text>
+  <text x="1174" y="448" class="sans val" font-size="12">• 최신 회의 슬롯 자동 선택 · 이전 회의는 목록에 유지</text>
+  <text x="1174" y="470" class="sans val" font-size="12">• 스레드: 회의실 · 통신함 4탭 · 커밋 피드</text>
+  <text x="1174" y="492" class="sans small">토큰 주인의 권한으로만 읽힘 · 데이터는 공개 소스에 없음</text>
+
+  <!-- ===== Panel 3b: chair ===== -->
+  <rect x="1150" y="544" width="400" height="246" rx="18" class="panel"/>
+  <rect x="1150" y="544" width="400" height="5" rx="2.5" fill="#f472b6" opacity="0.9"/>
+  <circle cx="1174" cy="574" r="5" fill="#f472b6"/>
+  <text x="1188" y="581" class="sans p-title">회의장(버틀러) · 커밋 추적기</text>
+  <text x="1174" y="604" class="sans p-sub">5분 주기 커밋 추적이 새 안건을 감지 → 불시 회의 자동 소집</text>
+
+  <text x="1174" y="634" class="sans val" font-size="12">① to-pickle/에 *-adhoc-meeting.md 커밋 → 감지</text>
+  <text x="1174" y="659" class="sans val" font-size="12">② 회의장이 회의 소집 → 호출 대상에 개회·안건 전달</text>
+  <text x="1174" y="684" class="sans val" font-size="12">③ 새 회의 슬롯에 발언·회의록을 커밋</text>
+  <text x="1174" y="709" class="sans val" font-size="12">④ 뷰어가 15초 폴링으로 새 슬롯을 LIVE로 표시</text>
+  <text x="1174" y="734" class="sans small">정기회의 21:00 슬롯과 같은 구조 · 워크플로 변경 없음</text>
+  <text x="1174" y="758" class="sans small" fill="#64748b">기존 OpenBot Webhook Bell 워크플로(to-maid/ 전용)는 그대로 둠</text>
+
+  <!-- ===== Arrows ===== -->
+  <line x1="240" y1="544" x2="240" y2="508" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="254" y="527" class="sans alabel">① HTML·JS 로드 (데이터 0)</text>
+
+  <line x1="432" y1="322" x2="538" y2="322" stroke="#94a3b8" stroke-width="1.8" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="485" y="290" text-anchor="middle" class="sans alabel">② 직접 호출</text>
+  <text x="485" y="307" text-anchor="middle" class="mono" font-size="11.5" fill="#cbd5e1">Bearer PAT</text>
+
+  <line x1="1042" y1="322" x2="1148" y2="322" stroke="#94a3b8" stroke-width="1.8" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="1095" y="290" text-anchor="middle" class="sans alabel">③ GET · PUT</text>
+  <text x="1095" y="307" text-anchor="middle" class="sans" font-size="11.5" fill="#cbd5e1">문서·커밋·안건</text>
+
+  <line x1="1350" y1="546" x2="1350" y2="508" stroke="#94a3b8" stroke-width="1.8" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="1362" y="520" class="sans alabel">④ to-pickle 감지</text>
+  <text x="1362" y="536" class="sans alabel">→ 불시 회의 소집</text>
+
+  <!-- ===== Bottom stat strip ===== -->
+  <rect x="50" y="818" width="362" height="56" rx="14" fill="#0e1830" stroke="#26385a" stroke-width="1.2"/>
+  <rect x="64" y="838" width="4" height="20" rx="2" fill="#34d399"/>
+  <text x="80" y="846" class="sans stat-num" fill="#34d399">129 / 129</text>
+  <text x="80" y="864" class="sans stat-cap">헤드리스 Chromium + 모의 GitHub API 자동 테스트 통과 (0 실패)</text>
+
+  <rect x="429" y="818" width="362" height="56" rx="14" fill="#0e1830" stroke="#26385a" stroke-width="1.2"/>
+  <rect x="443" y="838" width="4" height="20" rx="2" fill="#60a5fa"/>
+  <text x="459" y="846" class="sans stat-num" fill="#60a5fa">0건</text>
+  <text x="459" y="864" class="sans stat-cap">api.github.com(과 github.com 링크) 외 외부 네트워크 요청</text>
+
+  <rect x="808" y="818" width="362" height="56" rx="14" fill="#0e1830" stroke="#26385a" stroke-width="1.2"/>
+  <rect x="822" y="838" width="4" height="20" rx="2" fill="#a78bfa"/>
+  <text x="838" y="846" class="sans stat-num" fill="#a78bfa">15초</text>
+  <text x="838" y="864" class="sans stat-cap">자동 폴링 · ETag 304 캐시 · API 잔여 한도 표시</text>
+
+  <rect x="1187" y="818" width="362" height="56" rx="14" fill="#0e1830" stroke="#26385a" stroke-width="1.2"/>
+  <rect x="1201" y="838" width="4" height="20" rx="2" fill="#fbbf24"/>
+  <text x="1217" y="846" class="sans stat-num" fill="#fbbf24">HTTP 200</text>
+  <text x="1217" y="864" class="sans stat-cap">라이브 배포 · Pages build success (commit 6f01645)</text>
+</svg>
